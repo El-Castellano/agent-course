@@ -1,0 +1,33 @@
+---
+import glossary from '../content/glossary/en.json';
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const entry = glossary.find((item) => item.id === id);
+const hasLabel = Astro.slots.has('default');
+---
+
+{
+  entry ? (
+    <span class="gterm">
+      <button
+        type="button"
+        class="gterm-btn"
+        aria-expanded="false"
+        aria-haspopup="true"
+        data-term={entry.id}
+      >
+        {hasLabel ? <slot /> : entry.term}
+      </button>
+      <span class="gterm-pop" role="tooltip" hidden>
+        <strong>{entry.term}</strong>
+        {entry.definition}
+      </span>
+    </span>
+  ) : (
+    <span class="gterm-missing">{hasLabel ? <slot /> : id}</span>
+  )
+}

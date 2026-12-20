@@ -1,0 +1,415 @@
+[
+  {
+    "id": "agent",
+    "term": "Agent",
+    "category": "Core concepts",
+    "definition": "A model embedded in an environment where it observes, decides, and acts in a loop. The environment and the loop are what distinguish an agent from a one-shot chatbot.",
+    "related": ["agent-loop", "environment", "tool"]
+  },
+  {
+    "id": "agent-loop",
+    "term": "Agent loop",
+    "category": "Core concepts",
+    "definition": "The repeated cycle of observing state, choosing an action, acting through a tool, and seeing the result. Loop design controls what the agent can do between observations.",
+    "related": ["reactive-loop", "interleaved-reasoning", "stop-condition"]
+  },
+  {
+    "id": "environment",
+    "term": "Environment",
+    "category": "Core concepts",
+    "definition": "The part of the world the agent can observe and affect: files, sensors, a hangar, a test bench, an API, or a simulation. Every action changes the environment, and that change becomes the next observation.",
+    "related": ["observation", "action", "tool"]
+  },
+  {
+    "id": "observation",
+    "term": "Observation",
+    "category": "Core concepts",
+    "definition": "The information returned to the agent after an action or at the start of a turn. Observations should be compact, structured where possible, and traceable to their source.",
+    "related": ["action", "context-pollution", "trace"]
+  },
+  {
+    "id": "action",
+    "term": "Action",
+    "category": "Core concepts",
+    "definition": "A decision that changes the environment, usually executed through a tool call. An action is distinct from a message: it has side effects that the next observation must reflect.",
+    "related": ["tool", "environment", "tool-call"]
+  },
+  {
+    "id": "tool",
+    "term": "Tool",
+    "category": "Core concepts",
+    "definition": "A named, typed interface that lets the model request an operation in the environment. Tool descriptions guide the model; the tool runtime enforces what actually happens.",
+    "related": ["tool-call", "deterministic-boundary", "guardrail"]
+  },
+  {
+    "id": "tool-call",
+    "term": "Tool call",
+    "category": "Core concepts",
+    "definition": "A structured request from the model to run a tool with specific arguments, such as capture_image(point='P2'). The runtime validates the arguments, checks permissions, executes, and returns an observation.",
+    "related": ["tool", "observation", "dry-run"]
+  },
+  {
+    "id": "simulated-thinking",
+    "term": "Simulated thinking",
+    "category": "Core concepts",
+    "definition": "Text the model generates as intermediate reasoning or planning before acting. It can improve results, but it is still generated text, not a guaranteed internal plan or a proof of correctness.",
+    "related": ["interleaved-reasoning", "re-act"]
+  },
+  {
+    "id": "agent-configuration-file",
+    "term": "Agent configuration file",
+    "category": "Core concepts",
+    "definition": "A persistent, reviewable text file (usually Markdown, often with YAML frontmatter) that defines an agent's role, tools, memory policy, constraints, output contract, and escalation rules.",
+    "related": ["deterministic-boundary", "version-pinning", "autonomy-level"]
+  },
+  {
+    "id": "deterministic-boundary",
+    "term": "Deterministic boundary",
+    "category": "Core concepts",
+    "definition": "The line between model judgment and code-enforced rules. Permissions, limits, schemas, and safety interlocks must live on the deterministic side, not only in instructions the model may ignore.",
+    "related": ["guardrail", "least-privilege", "sandbox"]
+  },
+  {
+    "id": "trajectory",
+    "term": "Trajectory",
+    "category": "Core concepts",
+    "definition": "The full recorded sequence of model calls, tool calls, observations, and state changes for one task. Trajectories are the raw material for debugging, auditing, and evaluation.",
+    "related": ["trace", "observability", "evaluation-harness"]
+  },
+  {
+    "id": "autonomy-level",
+    "term": "Autonomy level",
+    "category": "Core concepts",
+    "definition": "How much an agent may do without human approval, from suggesting a next step to executing multi-step work. It should be chosen per action risk, not as one global setting.",
+    "related": ["human-in-the-loop", "escalation", "guardrail"]
+  },
+  {
+    "id": "reactive-loop",
+    "term": "Reactive loop",
+    "category": "Loop design",
+    "definition": "A loop that chooses each next action from the latest observation alone, with no persistent multi-step plan. Fast and simple, but prone to local, short-sighted decisions.",
+    "related": ["plan-then-execute", "interleaved-reasoning"]
+  },
+  {
+    "id": "plan-then-execute",
+    "term": "Plan-then-execute",
+    "category": "Loop design",
+    "definition": "A pattern that creates an ordered plan up front and executes it step by step, replanning only when a trigger fires. Efficient for predictable work, fragile when the environment changes mid-task.",
+    "related": ["reactive-loop", "checkpoint", "stop-condition"]
+  },
+  {
+    "id": "interleaved-reasoning",
+    "term": "Interleaved reasoning",
+    "category": "Loop design",
+    "definition": "Reasoning and acting alternate: the agent thinks briefly, calls a tool, observes the result, then decides again. A strong default for open-ended tool use because each decision uses fresh evidence.",
+    "related": ["re-act", "simulated-thinking", "tool-call"]
+  },
+  {
+    "id": "re-act",
+    "term": "ReAct",
+    "category": "Loop design",
+    "definition": "A common shorthand for the reason-act-observe pattern (Reasoning + Acting). The name describes a loop shape, not a guarantee that the model's written reasoning is faithful.",
+    "related": ["interleaved-reasoning", "simulated-thinking"]
+  },
+  {
+    "id": "reflection-loop",
+    "term": "Reflection loop",
+    "category": "Loop design",
+    "definition": "A generate-critique-revise cycle that checks an output against criteria, tests, or independent feedback. Useful when quality is checkable, but it needs a hard iteration cap and real feedback.",
+    "related": ["rubric", "stop-condition", "evaluation-harness"]
+  },
+  {
+    "id": "human-in-the-loop",
+    "term": "Human-in-the-loop (HITL)",
+    "category": "Loop design",
+    "definition": "A deliberate pause for a person to approve, correct, or take over an action. Place gates where errors are costly or irreversible, and make approval meaningful rather than a rubber stamp.",
+    "related": ["escalation", "autonomy-level", "dry-run"]
+  },
+  {
+    "id": "stop-condition",
+    "term": "Stop condition",
+    "category": "Loop design",
+    "definition": "An explicit rule that ends a loop: goal reached, step budget exhausted, time limit hit, repeated failure, or escalation required. Without one, loops drift or run forever.",
+    "related": ["escalation", "cost-budget", "goal-drift"]
+  },
+  {
+    "id": "escalation",
+    "term": "Escalation",
+    "category": "Loop design",
+    "definition": "A structured handoff from the agent to a human or higher-level controller when confidence is low, a limit is reached, or a decision exceeds its authority.",
+    "related": ["human-in-the-loop", "handoff", "stop-condition"]
+  },
+  {
+    "id": "reflection",
+    "term": "Reflection",
+    "category": "Loop design",
+    "definition": "The critique-and-revise step inside a reflection loop. Useful only when the critique is grounded in something checkable; unconstrained self-review often repeats the same mistake.",
+    "related": ["reflection-loop", "rubric"]
+  },
+  {
+    "id": "context-window",
+    "term": "Context window",
+    "category": "Memory & state",
+    "definition": "The bounded amount of text a model can see in one call. It is a workbench, not a database: relevant, compact material earns better attention than a large dump.",
+    "related": ["short-term-memory", "external-memory", "context-pollution"]
+  },
+  {
+    "id": "context-pollution",
+    "term": "Context pollution",
+    "category": "Memory & state",
+    "definition": "Degradation caused by stuffing irrelevant, stale, or oversized information into the context. Important instructions get diluted, cost rises, and the model chases noise.",
+    "related": ["context-window", "compaction", "goal-drift"]
+  },
+  {
+    "id": "goal-drift",
+    "term": "Goal drift",
+    "category": "Memory & state",
+    "definition": "The failure where an agent gradually optimizes the wrong objective because the original goal was summarized away, contradicted, or drowned out by intermediate observations.",
+    "related": ["context-pollution", "stop-condition", "checkpoint"]
+  },
+  {
+    "id": "short-term-memory",
+    "term": "Short-term memory",
+    "category": "Memory & state",
+    "definition": "The task-relevant working state kept in the current context: the goal, plan, recent observations, and open questions. It is reassembled for every model call.",
+    "related": ["context-window", "compaction", "long-term-memory"]
+  },
+  {
+    "id": "long-term-memory",
+    "term": "Long-term memory",
+    "category": "Memory & state",
+    "definition": "Information persisted outside the model call for reuse across sessions, such as a defect library, maintenance history, or past reports. It must be retrieved deliberately into context.",
+    "related": ["external-memory", "memory-policy", "short-term-memory"]
+  },
+  {
+    "id": "external-memory",
+    "term": "External memory",
+    "category": "Memory & state",
+    "definition": "Files, databases, logs, or indexes that hold state outside the context window. The agent reads from and writes to them through tools, so the state is inspectable and permissioned.",
+    "related": ["long-term-memory", "shared-state", "memory-policy"]
+  },
+  {
+    "id": "memory-policy",
+    "term": "Memory policy",
+    "category": "Memory & state",
+    "definition": "The configuration section that says what an agent loads, what it writes down, where state lives, what gets summarized, and what is deliberately forgotten.",
+    "related": ["compaction", "long-term-memory", "context-window"]
+  },
+  {
+    "id": "compaction",
+    "term": "Compaction",
+    "category": "Memory & state",
+    "definition": "Deterministically or semi-deterministically shrinking state before it enters the context: summarizing old steps, keeping IDs instead of blobs, and preserving goals and open issues.",
+    "related": ["context-window", "context-pollution", "short-term-memory"]
+  },
+  {
+    "id": "shared-state",
+    "term": "Shared state",
+    "category": "Multi-agent",
+    "definition": "An explicit, versioned artifact or store that multiple agents read and update, such as a task board, inspection file, or simulation manifest. Prefer it over passing long free-form chat transcripts.",
+    "related": ["handoff", "external-memory", "orchestrator"]
+  },
+  {
+    "id": "orchestrator",
+    "term": "Orchestrator",
+    "category": "Multi-agent",
+    "definition": "The agent or workflow layer that owns the overall goal, decomposes work, assigns specialists, tracks state, and combines results. It should stay small and decisive.",
+    "related": ["specialist-agent", "hierarchical-pattern", "shared-state"]
+  },
+  {
+    "id": "specialist-agent",
+    "term": "Specialist agent",
+    "category": "Multi-agent",
+    "definition": "An agent scoped to a narrow role with a small toolset and focused instructions, such as a vision reviewer or solver-log analyst. Specialization helps context isolation and least privilege.",
+    "related": ["orchestrator", "least-privilege", "handoff"]
+  },
+  {
+    "id": "hierarchical-pattern",
+    "term": "Hierarchical pattern",
+    "category": "Multi-agent",
+    "definition": "A controller-worker structure with clear ownership and one path for delegation and escalation. Usually easier to trace and stop than a peer swarm.",
+    "related": ["orchestrator", "specialist-agent", "peer-pattern"]
+  },
+  {
+    "id": "peer-pattern",
+    "term": "Peer pattern",
+    "category": "Multi-agent",
+    "definition": "Agents of similar authority exchange work or critique each other. It can surface alternatives, but adds coordination cost, loops, and harder attribution without clear ownership.",
+    "related": ["hierarchical-pattern", "reflection-loop"]
+  },
+  {
+    "id": "handoff",
+    "term": "Handoff",
+    "category": "Multi-agent",
+    "definition": "A structured transfer of work between agents or to a human: what was tried, current state, open questions, evidence pointers, and what the receiver is authorized to do.",
+    "related": ["escalation", "shared-state", "specialist-agent"]
+  },
+  {
+    "id": "local-deployment",
+    "term": "Local deployment",
+    "category": "Deployment & operations",
+    "definition": "Running the model and/or tools on local hardware. Good for offline work, data residency, and deterministic latency; limited by hardware capability and update burden.",
+    "related": ["hosted-deployment", "hybrid-deployment"]
+  },
+  {
+    "id": "hosted-deployment",
+    "term": "Hosted deployment",
+    "category": "Deployment & operations",
+    "definition": "Calling a managed model API over the network. Fast to start and capable, but depends on connectivity, vendor terms, data handling, and per-token cost.",
+    "related": ["local-deployment", "hybrid-deployment", "cost-budget"]
+  },
+  {
+    "id": "hybrid-deployment",
+    "term": "Hybrid deployment",
+    "category": "Deployment & operations",
+    "definition": "Splitting work between local and hosted components: for example, local tools and sensor access on an edge machine with a hosted model reached through an approved gateway.",
+    "related": ["local-deployment", "hosted-deployment", "sandbox"]
+  },
+  {
+    "id": "observability",
+    "term": "Observability",
+    "category": "Deployment & operations",
+    "definition": "The ability to reconstruct what an agent did and why: structured logs, traces, timings, token and cost accounting, tool results, errors, and configuration versions.",
+    "related": ["trace", "trajectory", "cost-budget"]
+  },
+  {
+    "id": "trace",
+    "term": "Trace",
+    "category": "Deployment & operations",
+    "definition": "A correlated record of one task's steps across model calls and tools, usually linked by a task or request ID. A good trace lets you replay the failure without guessing.",
+    "related": ["observability", "trajectory", "failure-taxonomy"]
+  },
+  {
+    "id": "cost-budget",
+    "term": "Cost budget",
+    "category": "Deployment & operations",
+    "definition": "A per-task or per-period limit on tokens, tool calls, time, or money. Budgets act as stop conditions and protect against runaway loops.",
+    "related": ["stop-condition", "observability", "context-window"]
+  },
+  {
+    "id": "sandbox",
+    "term": "Sandbox",
+    "category": "Deployment & operations",
+    "definition": "An isolated execution environment with restricted files, network, and system access. It limits the blast radius when a model chooses a bad action or follows injected instructions.",
+    "related": ["least-privilege", "guardrail", "deterministic-boundary"]
+  },
+  {
+    "id": "least-privilege",
+    "term": "Least privilege",
+    "category": "Deployment & operations",
+    "definition": "Giving an agent only the minimum permissions and tools needed for its current task, with read-only access by default and separate credentials for privileged operations.",
+    "related": ["sandbox", "guardrail", "specialist-agent"]
+  },
+  {
+    "id": "guardrail",
+    "term": "Guardrail",
+    "category": "Deployment & operations",
+    "definition": "A control that constrains or checks agent behavior. Strong guardrails are enforced in code (limits, allow-lists, approvals); prompt reminders are advisory only.",
+    "related": ["deterministic-boundary", "sandbox", "least-privilege"]
+  },
+  {
+    "id": "dry-run",
+    "term": "Dry run",
+    "category": "Deployment & operations",
+    "definition": "Executing a plan in a mode that validates and reports what would happen without performing irreversible changes. Useful before granting write access or moving to production.",
+    "related": ["human-in-the-loop", "sandbox", "autonomy-level"]
+  },
+  {
+    "id": "idempotency",
+    "term": "Idempotency",
+    "category": "Deployment & operations",
+    "definition": "The property that repeating the same operation has no additional effect. Important for retries and crash recovery: an agent may repeat a tool call after a timeout.",
+    "related": ["checkpoint", "tool-call", "long-running"]
+  },
+  {
+    "id": "checkpoint",
+    "term": "Checkpoint",
+    "category": "Deployment & operations",
+    "definition": "A saved snapshot of task progress and state that lets an agent pause, recover after a crash, or resume later without redoing completed work.",
+    "related": ["idempotency", "plan-then-execute", "long-running"]
+  },
+  {
+    "id": "long-running",
+    "term": "Long-running agent",
+    "category": "Deployment & operations",
+    "definition": "An agent task that spans minutes to days or survives restarts. It needs persistent state, checkpoints, idempotent tools, timeouts, and a way to stop or resume.",
+    "related": ["checkpoint", "idempotency", "observability"]
+  },
+  {
+    "id": "version-pinning",
+    "term": "Version pinning",
+    "category": "Deployment & operations",
+    "definition": "Recording exact versions of the model, agent configuration, tool schemas, and prompts with each run so behavior can be reproduced and rolled back.",
+    "related": ["canary-release", "trace", "agent-configuration-file"]
+  },
+  {
+    "id": "shadow-deployment",
+    "term": "Shadow deployment",
+    "category": "Deployment & operations",
+    "definition": "Running a new agent version alongside the current one on real inputs without letting it act, then comparing outputs and trajectories before promotion.",
+    "related": ["canary-release", "evaluation-harness", "regression-eval"]
+  },
+  {
+    "id": "canary-release",
+    "term": "Canary release",
+    "category": "Deployment & operations",
+    "definition": "Rolling out a change to a small fraction of traffic or tasks first, monitoring defined failure signals, and expanding only if the guardrails hold.",
+    "related": ["shadow-deployment", "version-pinning", "observability"]
+  },
+  {
+    "id": "evaluation-harness",
+    "term": "Evaluation harness",
+    "category": "Evaluation",
+    "definition": "The repeatable setup that runs an agent on test cases and scores outcomes, tool use, cost, and safety against defined criteria. It is closer to a test suite than a demo.",
+    "related": ["golden-set", "regression-eval", "rubric"]
+  },
+  {
+    "id": "golden-set",
+    "term": "Golden set",
+    "category": "Evaluation",
+    "definition": "A curated set of representative tasks with known good outcomes or expert-approved rubrics. Small and high-quality beats large and unverified.",
+    "related": ["evaluation-harness", "regression-eval", "task-success-rate"]
+  },
+  {
+    "id": "regression-eval",
+    "term": "Regression evaluation",
+    "category": "Evaluation",
+    "definition": "Re-running the evaluation set after any change to configuration, tools, or model, to catch behavior that used to pass and now fails.",
+    "related": ["golden-set", "version-pinning", "failure-taxonomy"]
+  },
+  {
+    "id": "rubric",
+    "term": "Rubric",
+    "category": "Evaluation",
+    "definition": "Explicit criteria for judging an output or trajectory, such as coverage, citation accuracy, constraint compliance, or escalation correctness. Rubrics make review consistent.",
+    "related": ["reflection-loop", "evaluation-harness", "task-success-rate"]
+  },
+  {
+    "id": "task-success-rate",
+    "term": "Task success rate",
+    "category": "Evaluation",
+    "definition": "The fraction of evaluation tasks completed correctly within constraints and budget. Report it with the test set, config version, and failure breakdown.",
+    "related": ["golden-set", "evaluation-harness", "rubric"]
+  },
+  {
+    "id": "failure-taxonomy",
+    "term": "Failure taxonomy",
+    "category": "Evaluation",
+    "definition": "A stable set of labels for how tasks fail (configuration, loop, memory, tool, coordination, deployment, evaluation), so patterns can be counted and fixed at the source.",
+    "related": ["observability", "regression-eval", "golden-set"]
+  },
+  {
+    "id": "mcp",
+    "term": "Model Context Protocol (MCP)",
+    "category": "Ecosystem",
+    "definition": "An open protocol for exposing tools, resources, and prompts to model applications through a standard interface. It simplifies tool integration but does not replace permissions, sandboxing, or evaluation.",
+    "related": ["tool", "skill"]
+  },
+  {
+    "id": "skill",
+    "term": "Skill",
+    "category": "Ecosystem",
+    "definition": "A packaged, reusable bundle of instructions and optional assets that an agent can load for a specialized task. Skills organize know-how; they still need clear scope and verification.",
+    "related": ["agent-configuration-file", "mcp", "tool"]
+  }
+]

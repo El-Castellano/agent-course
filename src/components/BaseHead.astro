@@ -1,0 +1,29 @@
+---
+import { ui } from '../i18n';
+import { href } from '../lib/url';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = ui.siteDescription } = Astro.props;
+const fullTitle = title.includes(ui.siteTitle) ? title : `${title} — ${ui.siteTitle}`;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#2563eb" />
+<link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
+<script is:inline>
+  // Apply saved theme before first paint to avoid a flash of the wrong theme.
+  (function () {
+    try {
+      var theme = localStorage.getItem('agentic-ai-arch-theme');
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    } catch (e) {}
+  })();
+</script>

@@ -1,0 +1,45 @@
+---
+interface Props {
+  title: string;
+  label?: string;
+  code?: string;
+  prompt: string;
+  options: string[];
+  answer: number;
+  explain: string;
+}
+
+const { title, label = 'Diagnose this failure', code, prompt, options, answer, explain } = Astro.props;
+const letters = 'ABCDEF';
+---
+
+<section class="inline-check diagnose" data-inline-check data-answer={answer} aria-label={title}>
+  <p class="diagnose-label">{label}</p>
+  <h3 class="diagnose-title">{title}</h3>
+  {code && <pre class="diagnose-code"><code>{code}</code></pre>}
+  <p class="check-q">{prompt}</p>
+  <div class="options" role="group" aria-label={prompt}>
+    {
+      options.map((option, oi) => (
+        <button
+          type="button"
+          class="opt"
+          data-option
+          data-index={oi}
+          data-correct={oi === answer ? 'true' : 'false'}
+        >
+          <span class="opt-key" aria-hidden="true">{letters[oi]}</span>
+          <span>{option}</span>
+        </button>
+      ))
+    }
+  </div>
+  <div aria-live="polite">
+    <div class="feedback ok" data-feedback="ok" hidden>
+      <strong>That is the key issue.</strong> {explain}
+    </div>
+    <div class="feedback no" data-feedback="no" hidden>
+      Not the strongest diagnosis. Try another option.
+    </div>
+  </div>
+</section>

@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ui } from '../i18n';
+import { href } from '../lib/url';
+---
+
+<BaseLayout title={`${ui.notFoundTitle} — ${ui.courseTitle}`}>
+  <article class="page">
+    <p class="chapter-kicker">404</p>
+    <h1>{ui.notFoundTitle}</h1>
+    <p class="chapter-summary">{ui.notFoundBody}</p>
+    <p>
+      <a class="btn" href={href('/')}>{ui.backToCourse}</a>
+    </p>
+  </article>
+</BaseLayout>

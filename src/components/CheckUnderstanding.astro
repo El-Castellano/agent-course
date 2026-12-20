@@ -1,0 +1,63 @@
+---
+import { ui } from '../i18n';
+
+interface QuizQuestion {
+  id: string;
+  label?: string;
+  prompt: string;
+  options: string[];
+  answer: number;
+  explain: string;
+}
+
+interface Props {
+  chapterId: string;
+  questions: QuizQuestion[];
+}
+
+const { chapterId, questions } = Astro.props;
+const letters = 'ABCDEF';
+---
+
+<section class="check quiz" data-quiz data-chapter-id={chapterId} aria-labelledby={`check-${chapterId}`}>
+  <div class="check-head">
+    <p class="check-kicker">{ui.checkTitle}</p>
+    <h2 id={`check-${chapterId}`}>{ui.checkTitle}</h2>
+    <p class="check-intro">{ui.checkIntro}</p>
+  </div>
+
+  {
+    questions.map((q, qi) => (
+      <div class="quiz-question" data-question data-answer={q.answer} data-question-id={q.id}>
+        {q.label && <h3 class="check-sub">{q.label}</h3>}
+        <p class="check-q">{q.prompt}</p>
+        <div class="options" role="group" aria-label={q.prompt}>
+          {q.options.map((option, oi) => (
+            <button
+              type="button"
+              class="opt"
+              data-option
+              data-index={oi}
+              data-correct={oi === q.answer ? 'true' : 'false'}
+            >
+              <span class="opt-key" aria-hidden="true">{letters[oi]}</span>
+              <span>{option}</span>
+            </button>
+          ))}
+        </div>
+        <div aria-live="polite">
+          <div class="feedback ok" data-feedback="ok" hidden>
+            <strong>{ui.correct}</strong> {q.explain}
+          </div>
+          <div class="feedback no" data-feedback="no" hidden>
+            {ui.tryAgain}
+          </div>
+        </div>
+      </div>
+    ))
+  }
+
+  <div class="feedback ok check-complete" data-check-complete hidden>
+    ✓ {ui.chapterComplete}
+  </div>
+</section>

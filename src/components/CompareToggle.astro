@@ -1,0 +1,34 @@
+---
+interface Props {
+  labels: string[];
+  ariaLabel?: string;
+  start?: number;
+}
+
+const { labels, ariaLabel = 'Compare options', start = 0 } = Astro.props;
+---
+
+<div class="compare" data-compare>
+  <div class="compare-tabs" role="tablist" aria-label={ariaLabel}>
+    {
+      labels.map((label, index) => (
+        <button
+          type="button"
+          class="compare-tab"
+          role="tab"
+          data-compare-tab={index}
+          aria-selected={index === start ? 'true' : 'false'}
+          tabindex={index === start ? 0 : -1}
+        >
+          {label}
+        </button>
+      ))
+    }
+  </div>
+  <div class="compare-panel" data-compare-panel="0" role="tabpanel" hidden={start !== 0}>
+    <slot name="a" />
+  </div>
+  <div class="compare-panel" data-compare-panel="1" role="tabpanel" hidden={start !== 1}>
+    <slot name="b" />
+  </div>
+</div>

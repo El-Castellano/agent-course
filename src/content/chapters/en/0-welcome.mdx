@@ -1,0 +1,134 @@
+---
+num: 0
+slug: welcome
+minutes: 10
+title: "Welcome & Course Map"
+shortTitle: "Welcome & Course Map"
+summary: "Turn the agent concept from the intro into an architecture you can specify, review, deploy, and evaluate."
+objectives:
+  - Explain how this course builds on the 2-hour Agentic AI intro and what it deliberately leaves out.
+  - Describe the seven architectural concerns that sit around a language model in a working agent.
+  - Identify the running example used across the course and how each chapter changes it.
+  - Use the progress tracking, glossary, and interactive checks without needing an account.
+quiz:
+  - id: q1
+    prompt: "A team already understands the observe-think-act loop. What is the main focus of this follow-on course?"
+    options:
+      - "Training a better foundation model from scratch"
+      - "The architecture around the model: configuration, loop design, memory, deployment, and evaluation"
+      - "Deriving transformer attention with linear algebra"
+      - "Choosing a GPU vendor for a datacenter"
+    answer: 1
+    explain: "The intro course supplied the conceptual definition. This course builds the practical system around the model: how it is configured, controlled, remembered, operated, and judged."
+  - id: q2
+    label: "Applied scenario"
+    prompt: "An engineer says: 'We wrote in the system prompt that the inspection drone must never leave the geofence, so we are safe.' What is the best response?"
+    options:
+      - "Correct — a clearly worded constraint cannot be violated"
+      - "Add the same sentence twice and rely on emphasis"
+      - "Keep the instruction, but also enforce the geofence in the tool runtime that commands the drone"
+      - "Remove the geofence requirement because models are unpredictable"
+    answer: 2
+    explain: "Markdown instructions shape model choices; they do not guarantee behavior. Safety limits belong in deterministic code at the tool or runtime boundary, with instructions as a helpful second layer."
+---
+
+Welcome. The 2-hour intro course answered a conceptual question: **what is an agent?** You saw that an <Term id="agent">agent</Term> is a model placed in an <Term id="environment">environment</Term> where it observes, decides, and acts in a loop, optionally using <Term id="simulated-thinking">simulated thinking</Term> to plan ahead.
+
+This course answers the next question: **what does it take to make that idea work as an engineered system?**
+
+That shift matters. A demo can succeed because a clever prompt gets lucky once. A usable system has to succeed repeatedly, within permissions and budgets, with traces you can inspect when it fails. Getting there is mostly architecture, not a larger pile of prompt adjectives.
+
+## What you already know
+
+You do not need to re-learn the basics, but keep these four ideas from the intro close at hand:
+
+- An <Term id="agent">agent</Term> is a model plus an <Term id="environment">environment</Term> plus decisions and actions repeated in an <Term id="agent-loop">agent loop</Term>.
+- The model does not act directly in the world; it emits text or structured requests that a runtime executes.
+- <Term id="simulated-thinking">Simulated thinking</Term> is generated text that can support planning, but it is not a hidden oracle or a proof of correctness.
+- A chatbot answers; an agent changes something outside the conversation and observes the result.
+
+This course does not cover model training, tokenization math, inference optimization, or datacenter economics. It also avoids full production code. You will see configuration text, schemas, and architecture patterns — the material an engineer uses to make design decisions and review someone else's system.
+
+## One running example: AeroInspect
+
+Most examples in this course follow the same aerospace-flavoured system. **AeroInspect** is a hangar inspection agent for an aircraft composite wing. Its job is not to chat about the wing. Its job is to:
+
+1. Read a work order and the required inspection points.
+2. Move a camera gimbal to each point and capture an image.
+3. Assess each image for defects, recording confidence and evidence.
+4. Produce a traceable inspection report and escalate uncertain or unsafe situations.
+
+The environment is a hangar bay with a real aircraft, a camera rig, an image store, a maintenance database, and an inspection record. Tools include moving the camera, capturing an image, looking up maintenance history, writing a finding, and escalating to a human supervisor.
+
+AeroInspect will evolve chapter by chapter. We will start with a weak Markdown <Term id="agent-configuration-file">agent configuration file</Term>, improve it, choose its loop design, design its memory, decide where it runs, and test whether it actually works. Later, **ForgeFlow** (a manufacturing process monitor) and **SimPilot** (a simulation orchestration agent) show how the same patterns transfer to other mechanical engineering settings.
+
+<Analogy>
+
+Think of AeroInspect as a new technician on the hangar floor. The agent configuration file is their written shift brief: what they are responsible for, which tools they may use, what they must record, and when to call a supervisor. The tool runtime is the physical access system — keycards, interlocks, and jigs — that decides what they can actually do. A clear brief does not replace a locked door.
+
+</Analogy>
+
+## The course map
+
+The course has eight stops totalling about four hours. Each chapter builds one layer of the architecture, and each layer constrains the next.
+
+<CourseMap />
+
+Here is what each layer contributes:
+
+| Stop | Concern | Question it answers |
+| --- | --- | --- |
+| 1 | Configuration | What is this agent, what may it use, and what must it produce? |
+| 2 | Loop design | How does it decide, act, and recover between observations? |
+| 3 | Memory and state | What should it remember, where, and for how long? |
+| 4 | Multi-agent patterns | When is one agent not enough, and how should specialists coordinate? |
+| 5 | Deployment and operations | Where does it run, how is it observed, and what bounds its authority? |
+| 6 | Evaluation and failure | How do we know it works, and how do we classify what goes wrong? |
+| 7 | Synthesis | What does a complete, defensible architecture look like? |
+
+<KeyIdea>
+
+Architecture is the set of choices that remain when the prompt is forgotten: the configuration under version control, the loop and its stop conditions, the memory policy, the tool permissions, the deployment boundary, and the evaluation harness. If a choice matters in production, write it down and make it testable.
+
+</KeyIdea>
+
+## How to use this textbook
+
+Read in order the first time. Later, use the sidebar to jump back to a specific pattern or the glossary. Each chapter follows the same structure:
+
+- **Learning objectives** at the top state what you should be able to do afterwards.
+- **Short sections, tables, and callouts** present the concepts. The callouts are deliberate: a Key idea is the claim to retain, a Note adds engineering nuance, an Analogy gives a mental model, and a Pitfall names a common failure.
+- **Interactive moments** let you diagnose a failure, compare two configurations, or draft an agent file in your browser.
+- **Check your understanding** at the end asks you to apply the chapter. Every question must be answered correctly to mark the chapter complete. Wrong answers can be retried, and the explanation appears once you succeed.
+
+Progress is stored only in your browser. There is no login, no server, and no analytics.
+
+<Note>
+
+The chapter times are estimates for a self-paced learner who reads carefully, tries the interactions, and does the exercises. The total is 240 minutes — four hours of instructional time, not four hours of reading every link in the glossary.
+
+</Note>
+
+## What you will be able to do
+
+By the end of the course you should be able to sit in a design review for an agentic system and ask the questions that matter:
+
+- Write or critique a Markdown agent configuration that is scoped, testable, and honest about its limits.
+- Choose between reactive, plan-then-execute, interleaved, reflective, and human-in-the-loop loops based on latency, cost, reliability, and risk.
+- Decide what belongs in context, what belongs in external state, and what should be deliberately forgotten.
+- Recognise when a multi-agent design helps and when it just adds coordination cost.
+- Describe a credible deployment: local versus hosted components, observability, budgets, permissions, sandboxing, and versioning.
+- Build a lightweight evaluation set and use a failure taxonomy to improve the design instead of guessing.
+- Explain clearly which behaviors are enforced by code and which are merely requested from a model.
+
+## An honest promise
+
+This course will not tell you that a sufficiently clever configuration file makes an agent reliable. It will not pretend that a model's written reasoning is a faithful trace of its internal computation. It will not hide the cost, latency, or coordination overhead of the patterns it teaches.
+
+The useful engineering stance is to treat the model as a capable but probabilistic component inside a system designed with boundaries, feedback, and evaluation. The Markdown file tells the model what kind of work it is doing. The rest of the architecture decides what happens when the model is wrong.
+
+<Pitfall>
+
+Do not treat a configuration file as a security boundary or a guarantee. A line in Markdown such as "never write to the maintenance database" shapes behavior, but only a permission check in the tool runtime can enforce it. Every chapter returns to this distinction between instructions and enforcement.
+
+</Pitfall>

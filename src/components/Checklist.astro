@@ -1,0 +1,28 @@
+---
+interface Props {
+  id: string;
+  items: string[];
+  title?: string;
+}
+
+const { id, items, title = 'Self-check' } = Astro.props;
+---
+
+<div class="checklist-box" data-checklist data-checklist-id={id}>
+  <p class="checklist-title">{title}</p>
+  <ul class="checklist">
+    {
+      items.map((item, index) => (
+        <li>
+          <label>
+            <input type="checkbox" data-checklist-item={index} />
+            <span>{item}</span>
+          </label>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="checklist-note" data-checklist-note>
+    Tick items as you verify them. Ticks are stored in this browser.
+  </p>
+</div>

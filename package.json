@@ -1,0 +1,23 @@
+{
+  "name": "agentic-ai-architecture",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A 4-hour interactive textbook on agentic AI architecture, loop design, memory, deployment, and evaluation.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test:content": "node scripts/check-content.mjs",
+    "verify": "npm run test:content && npm run build"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.0",
+    "astro": "^7.5.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "typescript": "^5.9.3"
+  }
+}

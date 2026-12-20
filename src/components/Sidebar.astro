@@ -1,0 +1,95 @@
+---
+import type { ChapterEntry } from '../lib/content';
+import { chapterHref } from '../lib/content';
+import { ui } from '../i18n';
+import { href } from '../lib/url';
+
+interface Props {
+  chapters: ChapterEntry[];
+  active: string;
+}
+
+const { chapters, active } = Astro.props;
+const home = chapters.find((c) => c.data.num === 0);
+const rest = chapters.filter((c) => c.data.num !== 0);
+---
+
+<button type="button" class="scrim" data-menu-close aria-label={ui.closeMenu} tabindex="-1" hidden></button>
+<nav id="sidebar" class="sidebar" aria-label={ui.navChapters} data-sidebar>
+  {
+    home && (
+      <>
+        <div class="nav-group-label">{ui.navStart}</div>
+        <a
+          class="nav-link"
+          href={chapterHref(home)}
+          aria-current={active === home.data.slug ? 'page' : undefined}
+          data-nav-chapter={home.data.slug}
+        >
+          <span class="nav-num">{home.data.num}</span>
+          <span class="nav-body">
+            <span class="nav-title">{home.data.shortTitle}</span>
+            <span class="nav-meta">{home.data.minutes} {ui.minutes}</span>
+          </span>
+          <span class="done-dot" data-nav-done={home.data.slug} aria-hidden="true" hidden>
+            ✓
+          </span>
+        </a>
+      </>
+    )
+  }
+
+  <div class="nav-group-label">{ui.navChapters}</div>
+  {
+    rest.map((chapter) => (
+      <a
+        class="nav-link"
+        href={chapterHref(chapter)}
+        aria-current={active === chapter.data.slug ? 'page' : undefined}
+        data-nav-chapter={chapter.data.slug}
+      >
+        <span class="nav-num">{chapter.data.num}</span>
+        <span class="nav-body">
+          <span class="nav-title">{chapter.data.shortTitle}</span>
+          <span class="nav-meta">{chapter.data.minutes} {ui.minutes}</span>
+        </span>
+        <span class="done-dot" data-nav-done={chapter.data.slug} aria-hidden="true" hidden>
+          ✓
+        </span>
+      </a>
+    ))
+  }
+
+  <div class="nav-group-label">{ui.navReference}</div>
+  <a
+    class="nav-link"
+    href={href('/glossary/')}
+    aria-current={active === 'glossary' ? 'page' : undefined}
+  >
+    <span class="nav-num" aria-hidden="true">§</span>
+    <span class="nav-body">
+      <span class="nav-title">{ui.navGlossary}</span>
+    </span>
+  </a>
+  <a
+    class="nav-link"
+    href={href('/progress/')}
+    aria-current={active === 'progress' ? 'page' : undefined}
+  >
+    <span class="nav-num" aria-hidden="true">%</span>
+    <span class="nav-body">
+      <span class="nav-title">{ui.navProgress}</span>
+    </span>
+  </a>
+
+  <div class="sidebar-progress">
+    <div class="sidebar-progress-head">
+      <span>Course progress</span>
+      <span data-progress-count>0 / {chapters.length}</span>
+    </div>
+    <div class="progress-track wide">
+      <div class="progress-fill" data-progress-fill style="width: 0%"></div>
+    </div>
+    <p class="sidebar-progress-note" data-progress-next>Start with Chapter 0.</p>
+  </div>
+</nav>

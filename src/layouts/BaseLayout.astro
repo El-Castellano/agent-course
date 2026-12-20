@@ -1,0 +1,48 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Sidebar from '../components/Sidebar.astro';
+import Footer from '../components/Footer.astro';
+import { getChapters, chapterHref } from '../lib/content';
+import { ui } from '../i18n';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  active?: string;
+}
+
+const { title, description, active = '' } = Astro.props;
+const chapters = await getChapters();
+const clientCourseData = chapters.map((c) => ({
+  slug: c.data.slug,
+  num: c.data.num,
+  title: c.data.shortTitle,
+  minutes: c.data.minutes,
+  href: chapterHref(c),
+}));
+const serializedCourseData = JSON.stringify(clientCourseData).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead title={title} description={description} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{ui.skipToContent}</a>
+    <Header />
+    <div class="shell">
+      <Sidebar chapters={chapters} active={active} />
+      <main id="main" tabindex="-1">
+        <slot />
+      </main>
+    </div>
+    <Footer />
+    <script is:inline type="application/json" id="course-data" set:html={serializedCourseData}></script>
+    <script>
+      import '../scripts/app';
+    </script>
+  </body>
+</html>

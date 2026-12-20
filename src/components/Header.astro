@@ -1,0 +1,41 @@
+---
+import { ui } from '../i18n';
+import { href } from '../lib/url';
+---
+
+<header class="site-header">
+  <button
+    type="button"
+    class="icon-btn menu-toggle"
+    data-menu-toggle
+    aria-label={ui.openMenu}
+    aria-controls="sidebar"
+    aria-expanded="false"
+  >
+    ☰
+  </button>
+  <a class="site-title" href={href('/')}>
+    <span class="site-title-main">{ui.siteTitle}</span>
+    <span class="site-title-sub">{ui.siteTagline}</span>
+  </a>
+  <div class="header-spacer"></div>
+  <div class="header-progress" aria-hidden="true">
+    <div class="progress-track">
+      <div class="progress-fill" data-progress-fill style="width: 0%"></div>
+    </div>
+    <span data-progress-pct>0%</span>
+  </div>
+  <a class="icon-btn header-link" href={href('/glossary/')} title={ui.navGlossary}>
+    <span aria-hidden="true">A–Z</span>
+    <span class="sr-only">{ui.navGlossary}</span>
+  </a>
+  <button
+    type="button"
+    class="icon-btn theme-toggle"
+    data-theme-toggle
+    aria-label={ui.themeToDark}
+    title={ui.themeToDark}
+  >
+    <span data-theme-icon aria-hidden="true">☾</span>
+  </button>
+</header>

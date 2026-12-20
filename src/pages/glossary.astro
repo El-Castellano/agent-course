@@ -1,0 +1,77 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ui } from '../i18n';
+import glossary from '../content/glossary/en.json';
+
+const categories = ['All', ...Array.from(new Set(glossary.map((entry) => entry.category)))];
+const sorted = [...glossary].sort((a, b) => a.term.localeCompare(b.term));
+---
+
+<BaseLayout title={`${ui.glossaryTitle} — ${ui.courseTitle}`} description={ui.glossaryIntro} active="glossary">
+  <article class="page">
+    <p class="chapter-kicker">Reference</p>
+    <h1>{ui.glossaryTitle}</h1>
+    <p class="chapter-summary">{ui.glossaryIntro}</p>
+
+    <div class="glossary-controls">
+      <label class="sr-only" for="glossary-search">{ui.glossarySearchPlaceholder}</label>
+      <input
+        id="glossary-search"
+        class="glossary-search"
+        type="search"
+        placeholder={ui.glossarySearchPlaceholder}
+        data-glossary-search
+        autocomplete="off"
+      />
+      <div class="glossary-cats" role="group" aria-label="Filter by category">
+        {
+          categories.map((category, index) => (
+            <button
+              type="button"
+              class="chip-btn"
+              data-glossary-category={category}
+              aria-pressed={index === 0 ? 'true' : 'false'}
+            >
+              {category}
+            </button>
+          ))
+        }
+      </div>
+      <p class="glossary-count" aria-live="polite">
+        <span data-glossary-count>{sorted.length}</span> {ui.glossaryCount}
+      </p>
+    </div>
+
+    <dl class="glossary-list">
+      {
+        sorted.map((entry) => (
+          <div class="glossary-entry" id={`term-${entry.id}`} data-glossary-entry data-category={entry.category}>
+            <dt>
+              {entry.term}
+              <span class="glossary-tag">{entry.category}</span>
+            </dt>
+            <dd>
+              {entry.definition}
+              {entry.related && entry.related.length > 0 && (
+                <span class="glossary-related">
+                  Related:{' '}
+                  {entry.related.map((rel, index) => {
+                    const target = glossary.find((g) => g.id === rel);
+                    if (!target) return null;
+                    return (
+                      <span>
+                        {index > 0 && ', '}
+                        <a href={`#term-${rel}`}>{target.term}</a>
+                      </span>
+                    );
+                  })}
+                </span>
+              )}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="glossary-empty" data-glossary-empty hidden>{ui.glossaryNoResults}</p>
+  </article>
+</BaseLayout>

@@ -1,0 +1,26 @@
+---
+interface Props {
+  id: string;
+  prompt: string;
+  placeholder?: string;
+  rows?: number;
+}
+
+const { id, prompt, placeholder = 'Write your draft here…', rows = 10 } = Astro.props;
+---
+
+<div class="practice-pad" data-practice-pad data-practice-id={id}>
+  <label class="practice-label" for={`practice-${id}`}>{prompt}</label>
+  <textarea
+    id={`practice-${id}`}
+    class="practice-textarea"
+    data-practice-input
+    rows={rows}
+    placeholder={placeholder}
+    spellcheck="true"
+  ></textarea>
+  <div class="practice-foot">
+    <span class="practice-status" data-practice-status aria-live="polite">Saved locally in this browser.</span>
+    <button type="button" class="btn ghost small" data-practice-clear>Clear</button>
+  </div>
+</div>
