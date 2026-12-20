@@ -187,7 +187,7 @@ The practical consequences are worth spelling out:
 
 1. **Instructions are text in context, not code in a controller.** The model may ignore, reinterpret, or forget a line — especially under long contexts or conflicting goals.
 2. **Position and authority matter.** System or developer instructions, task instructions, retrieved state, and tool schemas are separate layers. Follow your platform's authority rules; do not dump everything into one undifferentiated prompt.
-3. **Tool descriptions are also instructions.** A vague tool description is as damaging as a vague role. Describe arguments, preconditions, and what the result means.
+3. **Tool descriptions are also instructions.** Every <Term id="tool">tool</Term> description is as important as the role paragraph. A vague description is as damaging as a vague role: describe arguments, preconditions, and what the result means.
 4. **The context is finite and expensive.** Every always-on section competes with observations. Put durable identity and policy in the file; load long reference material on demand as a <Term id="skill">skill</Term> or retrieved document.
 5. **The runtime may transform the file.** It might inject a date, compile the Markdown into a system message, append tool schemas, or truncate older history. Check how your runtime actually loads it.
 

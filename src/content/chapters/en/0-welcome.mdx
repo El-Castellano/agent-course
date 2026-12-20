@@ -43,7 +43,7 @@ That shift matters. A demo can succeed because a clever prompt gets lucky once. 
 You do not need to re-learn the basics, but keep these four ideas from the intro close at hand:
 
 - An <Term id="agent">agent</Term> is a model plus an <Term id="environment">environment</Term> plus decisions and actions repeated in an <Term id="agent-loop">agent loop</Term>.
-- The model does not act directly in the world; it emits text or structured requests that a runtime executes.
+- The model does not act directly in the world; it emits text or a structured <Term id="tool-call">tool call</Term> that a runtime executes. Execution changes the environment — an <Term id="action">action</Term> — and the result comes back as an <Term id="observation">observation</Term>.
 - <Term id="simulated-thinking">Simulated thinking</Term> is generated text that can support planning, but it is not a hidden oracle or a proof of correctness.
 - A chatbot answers; an agent changes something outside the conversation and observes the result.
 
