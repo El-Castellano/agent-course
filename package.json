@@ -10,7 +10,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "test:content": "node scripts/check-content.mjs",
-    "verify": "npm run test:content && npm run build"
+    "smoke": "node scripts/check-dist.mjs",
+    "verify": "npm run test:content && npm run build && npm run smoke"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.0",
@@ -18,6 +19,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "yaml": "^2.9.1"
   }
 }

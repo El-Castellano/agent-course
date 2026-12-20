@@ -21,13 +21,12 @@ const letters = 'ABCDEF';
 
 <section class="check quiz" data-quiz data-chapter-id={chapterId} aria-labelledby={`check-${chapterId}`}>
   <div class="check-head">
-    <p class="check-kicker">{ui.checkTitle}</p>
     <h2 id={`check-${chapterId}`}>{ui.checkTitle}</h2>
     <p class="check-intro">{ui.checkIntro}</p>
   </div>
 
   {
-    questions.map((q, qi) => (
+    questions.map((q) => (
       <div class="quiz-question" data-question data-answer={q.answer} data-question-id={q.id}>
         {q.label && <h3 class="check-sub">{q.label}</h3>}
         <p class="check-q">{q.prompt}</p>
