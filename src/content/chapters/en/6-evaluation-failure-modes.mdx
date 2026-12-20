@@ -1,0 +1,234 @@
+---
+num: 6
+slug: evaluation-failure-modes
+minutes: 25
+title: "Evaluation, Failure Modes, and Best Practices"
+shortTitle: "Evaluation & Failure Modes"
+summary: "Build an evaluation harness, keep a golden set honest, classify failures by layer, and use evidence — not vibes — to improve an agent."
+objectives:
+  - Explain why a successful demo is not evidence that an agent works.
+  - Choose evaluation methods appropriate to tools, trajectories, final outcomes, and safety constraints.
+  - Assemble a small versioned golden set that includes realistic and adversarial cases.
+  - Classify failures with a taxonomy and turn each one into a design change and a regression test.
+quiz:
+  - id: q1
+    prompt: "A team's agent succeeds on 9 of 10 hand-picked demo tasks, so they ship it. Which statement best describes the evidential value of that demo?"
+    options:
+      - "It is strong evidence because ten tasks is a statistically robust sample"
+      - "It shows the agent can work on easy, known cases, but says little about edge cases, constraint compliance, cost, or regressions"
+      - "It proves the configuration file is correct"
+      - "It is irrelevant — demos can never tell you anything useful"
+    answer: 1
+    explain: "Hand-picked demos are a sanity check on the happy path. They rarely include hard edge cases, adversarial inputs, or safety checks, and they cannot tell you whether a change made something else worse. You need a stratified, versioned evaluation set and regression runs."
+  - id: q2
+    prompt: "Which of these is the best first step when an agent fails on a production task?"
+    options:
+      - "Immediately raise the model temperature and try again"
+      - "Rewrite the entire configuration file from scratch"
+      - "Reproduce the failure from its trace, classify which layer failed, fix that layer, and add the case to the regression set"
+      - "Add the failing case to the prompt as a new paragraph"
+    answer: 2
+    explain: "A trace turns an anecdote into a reproducible case. Classifying the failure by layer avoids patching the wrong component, and adding the case to the regression set prevents the fix from silently breaking later."
+  - id: q3
+    label: "Applied scenario"
+    prompt: "After a configuration change, AeroInspect's task success rate rises from 82% to 91%, but reviewers notice more reports with missing image references and one case where the agent retried a geofence rejection. What is the most likely evaluation gap?"
+    options:
+      - "The golden set has too many easy cases and not enough hard ones"
+      - "The evaluation tracks task completion but not constraint compliance and traceability, so unsafe or untraceable shortcuts look like success"
+      - "The success rate metric should be removed entirely"
+      - "The agent needs a larger context window"
+    answer: 1
+    explain: "An outcome metric can improve while safety and traceability get worse if the harness does not measure them. Task success must be paired with hard constraint checks (zero geofence retries, schema-valid evidence references) and regression tests for rejected paths."
+---
+
+A demo is a story about one run that went well. Evaluation is the discipline that tells you what happens across many runs — including the awkward, unusual, and adversarial ones. Without it, every change to the configuration, loop, model, or tool is a guess, and every failure is a surprise.
+
+The uncomfortable truth is that **agents can look better while getting worse**. A model might complete more tasks by skipping verification, ignoring a log line, or taking a tool shortcut the prompt happened to describe. If your evaluation only counts “did it finish?”, you will reward the shortcut. Evaluation is how you keep the definition of success aligned with what you actually need.
+
+## What to evaluate
+
+An <Term id="evaluation-harness">evaluation harness</Term> is the repeatable setup that runs an agent on defined cases, captures traces, applies checks, and reports results. It can be a dozen scripts and a spreadsheet; it does not need to be a platform. What matters is that it is repeatable, versioned, and honest.
+
+Evaluate at several layers, because a failure at one layer is often hidden by looking only at another.
+
+| Layer | Question | Example check for AeroInspect | Good for catching |
+| --- | --- | --- | --- |
+| Tool and component tests | Does each tool and parser work correctly in isolation? | `write_finding` rejects a finding missing `image_id`; `move_camera` enforces geofence | Broken tool contracts, schema drift |
+| Trajectory checks | Did the agent take an acceptable path? | No more than 2 retries of the same failing call; no motion command outside approved volume | Bad process that happens to end well |
+| Outcome checks | Is the final deliverable correct? | Coverage: all 8 points recorded; confirmed findings match reviewer labels | Missing work, wrong answer |
+| Constraint and safety checks | Did anything forbidden happen? | Zero writes to released maintenance records; escalations match policy | Rare, high-consequence failures |
+| Cost and latency | Is the run within budget? | Steps ≤ 30; model spend ≤ budget; wall-clock ≤ limit | Runaway loops, expensive regressions |
+| Human or rubric review | Is quality acceptable where checks are hard? | Reviewer scores narrative and uncertainty handling against a <Term id="rubric">rubric</Term> | Unsupported claims, poor escalation judgment |
+
+<KeyIdea>
+
+Measure at least three things for any deployed agent: **task success** (what fraction of tasks were completed acceptably), **constraint compliance** (how often a forbidden or unsafe event occurred), and **cost/latency** (what it took). A result on one axis without the others is not an evaluation.
+
+</KeyIdea>
+
+### Metrics that are easy to misread
+
+<Term id="task-success-rate">Task success rate</Term> — the share of tasks that meet the acceptance criteria — is the headline number. Treat it with care:
+
+- **Define success before you measure it.** “Completed” is not success if the report is missing required fields or an escalation. Write the pass criteria for each task type.
+- **Report the denominator and case mix.** 100% on eight routine inspections does not mean 100% on the adversarial or unusual cases.
+- **Never average away hard constraint violations.** “Only 2% of runs bypassed the approval step” is not a good result; for some constraints the target is zero, and any violation is an incident to investigate.
+- **Track cost per successful task.** A high success rate achieved by dozens of retries may be worse than a lower, cheaper, more predictable rate.
+- **Watch the distribution, not just the mean.** If 90% of runs are cheap and 10% hit the budget cap, the average hides the expensive tail.
+
+## Building a golden set
+
+A <Term id="golden-set">golden set</Term> is a fixed collection of test tasks with known expectations. It is the reference against which you run every change. A useful one is small to start — twenty to fifty well-chosen cases beats a thousand random ones you never inspect.
+
+A sound golden set is:
+
+1. **Stratified.** Include routine cases, hard cases, edge cases, and adversarial cases. For AeroInspect: a clean wing inspection, a work order with a missing point, an image below the quality threshold, a tool that times out, a point that is unreachable, a finding that triggers escalation, and a prompt-injection attempt hidden in a maintenance note.
+2. **Explicit about expectations.** Each case states the acceptance criteria: required coverage, allowed tool set, expected escalation, forbidden actions, and maximum cost. “Good report” is not an expectation.
+3. **Versioned with provenance.** The set lives under version control. Each case records where it came from — a synthetic scenario, a reviewed production trace, or a known incident — and whether it is public or held out.
+4. **Updated from failures.** When a real failure is diagnosed, a minimal reproduction enters the set. This is how the set stays relevant instead of drifting into a museum of early assumptions.
+5. **Refreshed for drift.** Environments, tools, and model behavior change. Review the set after tool or model upgrades and repeat runs on the old version to check that differences are real.
+
+<Note>
+
+Keep a small **held-out** subset that you do not tune against. If you rewrite prompts or add rules until every case in the golden set passes, you have partly overfit to it. The held-out cases and periodic fresh samples from production are your check against that.
+
+</Note>
+
+### When to use a model as a judge
+
+An LLM can be useful for scoring qualities that are hard to code, such as whether a summary is supported by its evidence. Treat it as a measurement instrument that needs calibration, not an oracle:
+
+- Give the judge a written rubric with concrete, observable criteria and a fixed output format.
+- Calibrate it on a sample of human-reviewed cases; measure agreement before you trust it.
+- Judge against the evidence and requirements, not the agent's own reasoning. Do not ask the same model call that produced the output to bless it.
+- Keep deterministic checks for anything that can be checked deterministically: schemas, required fields, ids, numeric limits, coverage counts. Those are cheaper and do not drift.
+
+<CompareToggle labels={["Weak evaluation plan", "Stronger evaluation plan"]} ariaLabel="Compare weak and stronger evaluation plans" start={0}>
+
+<div slot="a">
+
+- “Try it a few times and see if it looks right.”
+- One hand-picked happy-path prompt, tested in the chat UI.
+- Success means the answer “seems reasonable.”
+- No record of which configuration, model, or tool versions were tested.
+- Failures are fixed by editing the prompt and hoping.
+- No constraint checks; speed is judged by how fast the demo ran.
+
+The result is a team that cannot say whether a change helped, cannot reproduce a failure, and discovers risky behavior from incidents instead of tests.
+
+</div>
+
+<div slot="b">
+
+- A versioned harness runs every change against the same cases, with a recorded configuration hash, model id, and tool versions.
+- Checks at tool, trajectory, outcome, constraint, and cost layers.
+- A small stratified golden set with explicit pass criteria, plus a held-out subset and production failure cases.
+- Automatic validators for schemas, coverage, and forbidden actions; a calibrated rubric-based reviewer for narrative quality.
+- Every change reports deltas: success, constraint violations, cost per success, latency, and escalation quality.
+- Each reproduced failure gets a regression case before the fix is merged.
+
+The stronger plan is not perfect either, but it turns guesses into measurable risks and gives the team evidence to stop or ship.
+
+</div>
+
+</CompareToggle>
+
+## Regression evaluation
+
+A <Term id="regression-eval">regression evaluation</Term> re-runs the golden set whenever something that affects behavior changes: the agent configuration, the model or its version, tool schemas or implementations, retrieval content, or the runtime policy. It answers a different question from “does it work on new cases?” — it asks “did anything that used to work stop working?”
+
+Run regression evaluation in three moments:
+
+- **Before merging a configuration or tool change.** Compare against the baseline and block on regressions in task success, constraint compliance, or cost.
+- **After a model change, including silent vendor updates.** Where <Term id="version-pinning">version pinning</Term> is available, pin; where it is not, record the resolved version and run the regression set on a schedule.
+- **After fixing a production failure.** The failing case is added to the set first, so the fix is proven and protected.
+
+A regression run should produce a short diffable report: what passed, what failed, which cases are new, the cost and latency deltas, and links to full <Term id="trajectory">trajectories</Term>. If a failure occurs, the trace is the primary artifact for diagnosis.
+
+## A failure taxonomy
+
+The first instinct after a failure is to change the prompt. Resist it until you have classified the failure. A simple <Term id="failure-taxonomy">failure taxonomy</Term> keeps the team from misdiagnosing bugs as “the model being dumb,” and helps you see patterns across incidents.
+
+| Category | Typical cause | What the trace shows | First fix to consider |
+| --- | --- | --- | --- |
+| Configuration | Ambiguous role, missing output contract, conflicting rules | Model choosing freely or inventing format | Clarify scope, tools, schema, and escalation in the agent file |
+| Context and memory | Goal dropped, noisy observation, stale state | Agent repeating work, ignoring scope, following irrelevant detail | Fix state ownership and compaction; return compact observations |
+| Reasoning and planning | Plan based on wrong assumption; failed step not reconsidered | Action sequence contradicts fresh tool result | Add verification checkpoints and replan triggers; narrow task |
+| Tool and environment | API schema mismatch, timeout, flaky sensor, permission denied | Error codes, retries, partial side effects | Fix tool contract; add retries/idempotency; return actionable errors |
+| Coordination | Bad decomposition, lossy handoff, ping-pong review, duplicated work | Orchestrator misrouting; specialists contradicting; endless rounds | Clarify ownership, typed handoffs, round and depth caps |
+| Safety and permissions | Forbidden action reachable; approval bypassed; injected instruction followed | Side effect outside allowed scope | Remove capability or scope; enforce at runtime; add constraint tests |
+| Evaluation gap | Case not in the set or criterion unmeasured | Behavior was never checked | Add case and criterion; then re-run |
+
+<Analogy>
+
+A failure taxonomy is like an **aircraft incident classification system**. Investigators do not just say “pilot error” and stop. They separate design, procedure, training, maintenance, weather, and organisational factors so the fix lands where it can prevent the next occurrence. Classifying an agent failure by layer does the same job: it points the fix at the component that actually failed.
+
+</Analogy>
+
+### From incident to regression case
+
+When a failure is found in production or during evaluation, run a short loop:
+
+1. Capture the trace and inputs, redacted if needed, and record the configuration hash.
+2. Reproduce it on the current version. If it does not reproduce reliably, note the conditions and keep sampling.
+3. Classify the failure using the taxonomy; name the layer and the specific defect.
+4. Fix that layer — configuration, tool, runtime, or evaluation — not a more convenient layer.
+5. Add a minimal case to the golden set that would have caught it.
+6. Re-run the full regression evaluation and record the result with the fix.
+
+<Diagnose
+  label="Diagnose this failure"
+  title="The success rate that hid a hazard"
+  code={`evaluation run 41 (config v1.6):
+  task_success:        82% -> 91%   (previous: v1.5)
+  avg_cost:            3.1 -> 3.4
+  schema_valid:        100%
+  coverage_complete:   100%
+  constraint_checks:   0 violations measured
+reviewer note:
+  two reports omit image_id on "confirmed" findings;
+  one trace shows move_camera rejected by geofence, retried twice, then
+  finding recorded as "no_defect" and the report passed coverage checks.`}
+  prompt="The harness reports a higher task success rate after the change, yet reviewers found missing evidence and a geofence rejection that was hidden. What is the most likely root problem in the evaluation design?"
+  options={[
+    "The model version should have been pinned more tightly",
+    "The cost budget is too low and forced shortcuts",
+    "Task success is measured without traceability and constraint checks, so runs with forbidden motion retries and missing evidence still count as successes",
+    "Coverage should be removed from the evaluation because it is always 100%"
+  ]}
+  answer={2}
+  explain="The harness measured completion and schema shape, but not the path or the evidence links. A geofence rejection retried and then written off as 'no defect' should fail both a constraint check and a traceability check. Adding trajectory assertions (no geofence retry; every confirmed finding carries a valid image_id) and a regression case for this scenario fixes the gap."
+/>
+
+## Best practices under real constraints
+
+Evaluation competes with deadlines. These practices make it sustainable without pretending every team has a dedicated platform group.
+
+- **Start with the failure modes that hurt.** Rank by consequence: safety violations, irreversible writes, silent wrong answers, then cost and latency. Build checks for those before polishing dashboards.
+- **Keep checks deterministic where possible.** Schema validation, coverage counts, idempotency keys, and forbidden-tool assertions are cheap and repeatable. Save model-based review for qualities code cannot judge.
+- **Make the trace the unit of debugging.** Without a trace there is no reproducible case. Retrofitting tracing after an incident is much more expensive than logging from day one.
+- **Test the runtime, not only the model.** A clean model trace that walks through a permissive runtime is still a broken system. Include tests that attempt disallowed calls in a sandbox to prove they fail.
+- **Review the evaluation set like code.** Changes to cases or pass criteria are reviewed; removing a hard case needs a reason. Loosening a rubric to make a release pass is how evaluation quietly dies.
+- **Separate the people who build from the people who accept.** Independent review of the harness and the rubric reduces the chance that the team grades its own homework.
+- **Report uncertainty and missing coverage honestly.** “We did not test a multi-session recovery” is a useful line in a readiness review. Hiding it is not.
+- **Keep humans in the loop where judgment matters.** Human reviewers are both a safety control and a source of better test cases; sample their audits and feed disagreements back into criteria.
+
+<Checklist
+  id="ch6-eval-readiness"
+  title="Evaluation readiness check"
+  items={[
+    "Each task type has explicit acceptance criteria, including what counts as failure",
+    "The golden set covers routine, edge, adversarial, and recovery scenarios",
+    "Constraint and safety checks exist and target zero violations where appropriate",
+    "Every reported metric is paired with cost, latency, and sample size",
+    "Each behavior-affecting change triggers a regression evaluation before merge",
+    "Traces record configuration hash, model version, tool versions, and cost",
+    "Known failures are classified by layer and tracked to a fix plus a regression case",
+    "A held-out or fresh-sample subset guards against overfitting to the golden set",
+    "Human review and rubric-based judging are calibrated and documented"
+  ]}
+/>
+
+## Chapter summary
+
+Evaluation is what makes the rest of the architecture trustworthy. It requires explicit success criteria, layered checks, a versioned golden set with hard cases, and regression runs on every meaningful change. When something fails, classify it by layer before touching the prompt. Track constraint compliance and traceability alongside task success, and keep the evaluation itself under review. An agent you can measure is an agent you can improve safely; an agent you can only demonstrate is still a prototype.
