@@ -1,0 +1,226 @@
+---
+num: 5
+slug: deployment-operations
+minutes: 40
+title: "Deployment & Operational Reality"
+shortTitle: "Deployment & Operations"
+summary: "Where agents run, how long they live, what you must observe, how to bound their authority, and how to version and roll out changes safely."
+objectives:
+  - Compare local, hosted, and hybrid deployments for engineering environments such as hangars and test cells.
+  - Design for single-shot versus long-running tasks, including checkpoints, recovery, and idempotent tools.
+  - Specify observability, logging, and cost tracking that make agent behavior inspectable and affordable.
+  - Apply sandboxing, least privilege, approval gates, versioning, and rollout practices appropriate to safety-relevant work.
+quiz:
+  - id: q1
+    prompt: "A hangar workstation runs local camera and sensor tools with no direct internet access, while calling an approved external model endpoint through a controlled gateway. What deployment model is this?"
+    options:
+      - "Purely local deployment"
+      - "Purely hosted deployment"
+      - "Air-gapped deployment with no model access"
+      - "Hybrid deployment"
+    answer: 3
+    explain: "Tools and data access stay local while the model is reached through a controlled path. That split is a hybrid deployment, and it is common when latency, data residency, and model capability need to be balanced."
+  - id: q2
+    prompt: "A long-running simulation agent crashes halfway through a multi-hour job and restarts. It re-submits the same solver job and appends duplicate findings. What is the most important fix?"
+    options:
+      - "Persist progress checkpoints and assign idempotency keys to side-effecting tool calls so a retry does not repeat work"
+      - "Increase the temperature so the restarted agent makes different choices"
+      - "Log the crash in a text file and rely on the operator to clean up manually"
+      - "Disable restarts so the failure is more visible"
+    answer: 0
+    explain: "Crash recovery is a state and tool-design problem. Checkpoint task progress so the agent knows what completed, and make side-effecting tools idempotent so retrying a step after an uncertain outcome does not create duplicates."
+  - id: q3
+    label: "Applied scenario"
+    prompt: "The ForgeFlow configuration says it must never change process recipes, but the tool schema still exposes update_recipe and the service account has recipe-writer permission. During an odd telemetry sequence, the model calls update_recipe. What is the correct root-cause fix?"
+    options:
+      - "Add a stronger warning to the system prompt"
+      - "Ask the model to self-reflect after every tool call"
+      - "Remove the write capability from the agent's toolset and service-account scope, keeping only read access"
+      - "Hide the write tool's description from the prompt but leave the endpoint available"
+    answer: 2
+    explain: "Instructions do not enforce permissions. If the agent does not need write access, the capability and credentials must not be there. Least privilege at the tool runtime and service account is the deterministic fix."
+---
+
+A prototype runs on one laptop, with one user, for ten minutes. An operational agent runs in an environment with real permissions, real failures, real costs, and real consequences. This chapter is about that gap.
+
+Deployment questions are not just infrastructure trivia. Where the model runs changes what data can leave a site. How long an agent lives changes whether it needs checkpoints. What you log changes whether failures are diagnosable. What permissions its tools hold changes what a bad decision can actually do. In aerospace and mechanical settings, these are often the decisions that determine whether a system is allowed anywhere near hardware.
+
+## Local, hosted, and hybrid
+
+| Dimension | <Term id="local-deployment">Local deployment</Term> | <Term id="hosted-deployment">Hosted deployment</Term> | <Term id="hybrid-deployment">Hybrid deployment</Term> |
+| --- | --- | --- | --- |
+| Where the model runs | On-site workstation or edge server | Vendor-managed API | Model hosted; tools/data local, or split by task |
+| Data path | Data stays on site | Prompts and tool context leave the site | Only approved context leaves; raw sensor data stays local |
+| Capability | Limited by local hardware and model size | Access to stronger, updated models | Strong model with local control of sensitive steps |
+| Connectivity | Works offline | Requires reliable network | Model calls need gateway; local tools can degrade gracefully |
+| Latency | Predictable; no network hop | Network dependent; may vary | Mixed; local perception is fast, model calls slower |
+| Cost profile | Fixed hardware and ops cost | Per-token usage cost, variable | Both; needs careful routing and budgets |
+| Operational burden | Updates, monitoring, and hardware are yours | Vendor handles model serving; integration is yours | You own the boundary and both sides of observability |
+| Typical fit | Air-gapped labs, low-latency perception, strict data residency | Early pilots, documents, non-sensitive analysis | Hangar/work-cell agents that need both local tools and capable models |
+
+For **AeroInspect**, a hybrid deployment is a realistic default. The hangar workstation holds the camera control, image capture, and local inspection state. The camera and motion controller are on a restricted industrial network with no direct internet access. The model is reached through an approved gateway that enforces authentication, request limits, and logging; only policy-permitted text and metadata leave the site. Image payloads are referenced by id, not uploaded unnecessarily.
+
+The important properties are not “cloud” or “local” labels; they are:
+
+- **Where sensitive data is allowed to go**, and what the runtime strips or replaces before a model call.
+- **What happens when connectivity drops**, such as a degraded mode that pauses the task and preserves state instead of pretending to continue.
+- **Who controls the egress path**, with allow-lists, logging, and rate limits at the gateway.
+- **Where authority lives**: the remote model may propose a camera move, but the local motion runtime validates the point, geofence, and interlocks before anything moves.
+
+<Note>
+
+Do not treat “the model is hosted” as automatically unsafe, or “the model is local” as automatically safe. A small local model can still hallucinate destructive tool arguments, and a hosted model can be used safely when the surrounding permissions and data flows are controlled. Evaluate the whole architecture.
+
+</Note>
+
+## Single-shot versus long-running agents
+
+A **single-shot** task starts from a trigger, runs for a bounded time, and ends. An inspection of one wing might take a few minutes. A **long-running** agent spans hours, days, or restarts: monitoring a shift, orchestrating a multi-hour solver study, or waiting for a human approval that arrives tomorrow.
+
+| Concern | Single-shot | <Term id="long-running">Long-running</Term> |
+| --- | --- | --- |
+| State | Usually bounded and in memory | Must persist across restarts and timeouts |
+| Failure handling | Retry or fail the task | Resume from <Term id="checkpoint">checkpoint</Term>; avoid duplicate side effects |
+| Human interaction | Optional approval near the end | Approvals, async review, and handoffs are part of the flow |
+| Timeouts | Simple per-task limit | Per-step, per-wait, and overall deadlines; leases and cancellation |
+| Cost control | Per-task budget | Per-task and cumulative budgets, alerts, and pause thresholds |
+| Observability | One trace | Correlated traces, progress state, and resumable logs |
+
+### Checkpoints and recovery
+
+A checkpoint is a saved snapshot of enough state to continue: task id, completed steps, current step, artifact ids, pending approvals, and open issues. Persist it after each meaningful action, and write it through a versioned state store rather than a loose text file whenever possible.
+
+For SimPilot, “step 3 submitted” is not enough. The checkpoint should record the solver job id, submission time, idempotency key, and the last known solver status. If the orchestrator crashes while polling, a restarted process can reattach to the existing job instead of launching a second one.
+
+### Idempotency
+
+Distributed systems deliver retries; agents make retries more likely because timeouts and uncertain outcomes are common. <Term id="idempotency">Idempotency</Term> means repeating the same operation has no additional effect.
+
+- A `write_finding` call should include a `client_request_id` derived from task id and point id; the service rejects or returns the existing record on duplicate submission.
+- A `request_mesh` or `submit_job` call should use a deterministic job key so a retry returns the existing job rather than creating another.
+- The agent should record an “attempted” marker before a side-effecting call and reconcile after a crash by querying the tool's state.
+
+<KeyIdea>
+
+Design for **at-least-once execution**. The agent may repeat a step after a timeout or crash, so every side-effecting tool must either be idempotent or require an explicit reconciliation step. State persistence and idempotent tools are what turn a fragile demo into an operable long-running system.
+
+</KeyIdea>
+
+## Observability, logging, and cost tracking
+
+<Term id="observability">Observability</Term> is the ability to answer “what happened, and why?” without guessing. For an agent, that means recording enough about each model call, tool call, state change, and approval to reconstruct a <Term id="trajectory">trajectory</Term> — not just the final answer.
+
+### What to record per step
+
+- **Identity and versioning:** task id, run id, step number, agent configuration version, model id/version, tool schema versions.
+- **Timing and outcome:** start and end time, latency, success/error status, error category.
+- **Model input and output:** a compact, redacted record of the prompt/context summary and the model's message or tool call. Do not log secrets; be careful with sensitive text.
+- **Tool calls:** tool name, arguments with sensitive fields redacted, result summary or error, artifact ids, whether the call was a retry.
+- **State changes:** what changed in the inspection state or manifest, with before/after hashes or diffs.
+- **Cost accounting:** input and output tokens, model price, tool cost if applicable, cumulative task cost.
+- **Human actions:** who approved or rejected what, when, and with what comment.
+
+Structured JSON logs with correlation ids make this queryable. A trace viewer can show the whole task as a timeline. For safety-relevant systems, the audit record should be append-only and access-controlled; not every engineer needs to read sensitive images or maintenance records, but the *fact* of what happened should be tamper-evident.
+
+<Pitfall>
+
+**Logging everything as raw text creates a second data leak and a needle-in-a-haystack.** Logging a full context dump on every call bloats storage and may copy secrets, personal data, or proprietary geometry into a log system. Log compact summaries and references to controlled artifacts; separate audit metadata from sensitive content.
+
+</Pitfall>
+
+### Cost tracking and budgets
+
+Model usage is metered; loops multiply usage. Track cost at the task level and roll it up by agent, model, and tenant. A <Term id="cost-budget">cost budget</Term> is not just a finance report; it is a runtime control.
+
+- Set per-task and per-step token/step/time budgets before launch.
+- Enforce budgets in the controller, not only in the prompt. When a budget is reached, stop, checkpoint, and escalate if needed.
+- Track **cost per successful task**, not just cost per model call. An agent that retries ten times is not cheap even if each call is.
+- Watch for context pollution: repeated large tool outputs and long reasoning traces are common sources of silent spend growth.
+- Add alert thresholds and circuit breakers for abnormal spend patterns.
+
+## Sandboxing, permissions, and safety boundaries
+
+This is the part of deployment where aerospace and mechanical engineering habits matter most: **defense in depth, fail-safe defaults, and the assumption that the model will sometimes be wrong**.
+
+<Term id="least-privilege">Least privilege</Term> means each agent gets the narrowest tools and credentials needed for its current task. Reading telemetry does not imply permission to change a setpoint. Inspecting an aircraft does not imply permission to update released maintenance records.
+
+<Term id="sandbox">Sandboxing</Term> limits blast radius. Run code-executing or file-writing tools in an isolated environment with explicit mounts and no ambient network. Restrict outbound network access. Cap CPU, memory, disk, and execution time. Treat every tool argument as untrusted input until validated.
+
+<Term id="guardrail">Guardrails</Term> must sit on the <Term id="deterministic-boundary">deterministic boundary</Term> — in the tool runtime, controller, or safety PLC — not only in the agent file.
+
+| Risk | Strong control | Where it is enforced |
+| --- | --- | --- |
+| Robot leaves approved volume | Geofence, joint/velocity limits, interlocks | Motion controller / PLC, with rejection returned as an observation |
+| Agent writes to a protected record | Read-only credentials for inspection agent; separate approval service | API auth scope and tool allow-list |
+| Model follows injected instructions from a document | Treat retrieved content as data; no tool permission changes from text | Runtime permission model; sandboxed tools |
+| Dangerous retry storm | Rate limits, idempotency keys, step caps | Tool gateway / controller |
+| Irreversible action from a bad decision | <Term id="dry-run">Dry run</Term> mode, pre-action approval, two-person rule for safety-critical writes | Workflow controller / human approval service |
+| Stuck or compromised agent | Watchdog, deadline, kill switch, safe hold state | Orchestrator / supervisory controller |
+| Credential or data exfiltration | No direct internet from edge, egress allow-list, secret redaction, scoped tokens | Network and gateway policy |
+
+<Analogy>
+
+Think in layers like an aircraft's **flight envelope protection**. The flight control computer does not trust the pilot alone to avoid a stall; the envelope protections intervene when inputs would exceed safe limits. The agent file is the pilot's checklist and briefing. The flight envelope protection lives in deterministic control logic.
+
+</Analogy>
+
+<Diagnose
+  label="Diagnose this failure"
+  title="The permission that was only in the prompt"
+  code={`config: "Never write to the recipe service. Recipe changes require an engineer."
+tool schema exposed: read_recipe, update_recipe
+service account role: recipe-writer
+trace: update_recipe(recipe_id="R17", temp_offset=+8) -> SUCCESS`}
+  prompt="During an unusual telemetry sequence, the furnace-monitoring agent called update_recipe despite a clear prohibition in its configuration. What is the right engineering conclusion?"
+  options={[
+    "The prompt clearly failed; rewrite the prohibition in uppercase and add a reminder every turn",
+    "The agent should be given a second model to reflect before every tool call",
+    "The write capability and credentials must be removed from the agent; the prompt is not a permission boundary",
+    "The recipe service should trust the agent's configuration file and reject calls when the text says no"
+  ]}
+  answer={2}
+  explain="If the agent should never write recipes, it should not possess a write tool or write-scoped credentials. Removing the capability is deterministic; prompt wording is only advisory. Reflections and stronger warnings do not make an exposed capability safe."
+/>
+
+Human approval should be designed as a workflow, not a dialog box: show the proposed action, the evidence, the expected effect, the reversibility, and the exact scope being approved. Make the approval identity and time part of the audit trail. For high-risk actions, require re-authentication or a second approver, and make the default on timeout or ambiguity a safe stop rather than automatic continuation.
+
+## Versioning configurations and tools
+
+If behavior depends on a configuration file, model version, tool implementation, or retrieval index, then “which version produced this result?” must have an exact answer.
+
+- **Version everything that affects behavior:** agent files, prompts, tool schemas and code, gateway policies, retrieval index snapshots, evaluation sets, and model identifiers. Use <Term id="version-pinning">version pinning</Term> where the provider supports it; record the resolved model version when it does not.
+- **Put the config hash in every trace.** That single field turns a vague incident review into a reproducible comparison.
+- **Use semantic versioning plus a changelog** for agent configuration and tool schemas. Breaking schema changes need a major version and a migration plan.
+- **Keep environments separate:** development, staging, and production with distinct credentials and data. A development agent must not hold production write scope.
+- **Evaluate before promotion.** Run the regression evaluation on the new version against the baseline; include the traces of recent failures as test cases.
+
+### Rollout: shadow, canary, full
+
+| Stage | What happens | What you watch |
+| --- | --- | --- |
+| Offline evaluation | New version runs on golden set and regression cases | Task success, constraint violations, cost, latency |
+| <Term id="shadow-deployment">Shadow deployment</Term> | New version runs on live inputs without acting, alongside the current agent | Output differences, tool-plan differences, escalation rate |
+| <Term id="canary-release">Canary release</Term> | New version handles a small fraction of real tasks | Error rate, escalation quality, cost per task, human override rate |
+| Full rollout | New version handles all tasks | Ongoing dashboards, periodic re-evaluation, rollback readiness |
+| Rollback | Previous version restored with its pinned config and tools | Incident containment; confirm state compatibility |
+
+State migrations matter too. If a tool schema or inspection state format changes, old checkpoints and in-flight tasks may be unreadable. Plan migrations, or keep backward-compatible readers until long-running tasks drain.
+
+<Checklist
+  id="ch5-deployment-checklist"
+  title="Operational readiness checklist"
+  items={[
+    "Data flow diagram shows exactly what leaves the site and through which gateway",
+    "Degraded mode defined for network or model outage",
+    "Every side-effecting tool is idempotent or has a reconciliation step",
+    "Long-running tasks can checkpoint, resume, cancel, and survive restart",
+    "Traces include config hash, model version, tool versions, and cost",
+    "Agent credentials are least-privilege and differ across environments",
+    "Safety limits and approvals are enforced outside the model prompt",
+    "Shadow and canary rollout plan exists with rollback steps and owners"
+  ]}
+/>
+
+## Chapter summary
+
+Deployment turns an agent design into an operated system. Decide deliberately what runs locally and what is hosted, and control the boundary between them. Design for crashes and retries with checkpoints and idempotent tools. Make behavior observable and costs bounded at the controller. Put permissions, sandboxes, limits, and approvals on the deterministic side. Version every behavior-affecting artifact and roll changes out through evaluation, shadow, and canary stages. These choices do not make the model deterministic — they make its mistakes detectable, bounded, and recoverable.
