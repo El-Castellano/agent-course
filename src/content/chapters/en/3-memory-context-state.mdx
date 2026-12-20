@@ -1,0 +1,202 @@
+---
+num: 3
+slug: memory-context-state
+minutes: 25
+title: "Memory, Context, and State Management"
+shortTitle: "Memory, Context & State"
+summary: "Design what the agent sees, what it persists, and what it forgets — without falling into context pollution or goal drift."
+objectives:
+  - Distinguish model weights, context window, short-term working memory, and external long-term memory.
+  - Write a memory policy that says what is loaded, written, summarized, and discarded.
+  - Identify common memory failures such as context pollution, goal drift, and unbounded growth.
+  - Apply a practical external-state design to the AeroInspect example.
+quiz:
+  - id: q1
+    prompt: "Between two model calls, where does an agent's progress live if the system is designed well?"
+    options:
+      - "In the model weights, which update automatically after each tool call"
+      - "Only in the model's hidden internal state"
+      - "In explicit external state, with a small task-relevant summary assembled into the next context"
+      - "Nowhere — each call starts from the original user message only"
+    answer: 2
+    explain: "The model does not update its weights during a task and has no memory between calls. Reliable progress lives in files, databases, or structured state outside the call, and the runtime assembles the relevant subset into each new context."
+  - id: q2
+    label: "Applied scenario"
+    prompt: "After a long inspection, an AeroInspect agent starts re-inspecting points it already completed and gradually stops mentioning the original work-order scope. What is the most likely combined failure?"
+    options:
+      - "The model's temperature is too low for creative planning"
+      - "The defect estimate tool is returning too many labels"
+      - "The camera calibration changed during the session"
+      - "Coverage state was only kept in the transcript, so compaction dropped it and the original goal was diluted"
+    answer: 3
+    explain: "This is the classic pairing of lost external state and goal drift: progress lived only in the conversation, and as context was compacted or polluted the original scope stopped steering decisions. External coverage state plus a preserved goal summary prevents it."
+---
+
+It is tempting to talk about an agent “remembering” what it did earlier. Be precise about what is actually happening. A language model call receives the current context and produces a response. It does not update its weights during a task. Between calls, the model retains nothing unless the runtime stores something and injects it into the next call.
+
+That is not a limitation to lament; it is a design surface. **Memory management is the deliberate choice of what the model sees, what the system stores outside the call, and what is intentionally forgotten.** Get it right and long tasks stay coherent. Get it wrong and the agent drowns in noise or forgets its own goal.
+
+## Four things people call “memory”
+
+| Layer | What it is | Changes during a task? | Where it lives |
+| --- | --- | --- | --- |
+| Model weights | Learned parameters from training | No | The model itself |
+| <Term id="context-window">Context window</Term> | The text and tool results sent in one call | Rebuilt every call | Runtime prompt assembly |
+| <Term id="short-term-memory">Short-term memory</Term> | Task-relevant working state: goal, plan, recent observations, open issues | Yes, but transient | Summaries and structured state assembled into context |
+| <Term id="long-term-memory">Long-term memory</Term> | Durable knowledge across sessions: history, defect library, past reports | Written deliberately | <Term id="external-memory">External memory</Term>: files, database, index |
+
+The useful engineering distinction is between **context** (what the model sees right now) and **state** (the durable record of what is true). Context is a workbench. External memory is the warehouse.
+
+<Analogy>
+
+A skilled technician does not carry every manual, inspection history, and spare part on their clipboard. The clipboard holds the current work order, the next few steps, and notes from the last few minutes. The rest sits in the maintenance library and parts system, retrieved when needed. If someone dumps the entire archive onto the clipboard, the current step disappears under paperwork.
+
+</Analogy>
+
+## The context window is a workbench, not a database
+
+Modern context windows are large, which makes it tempting to paste everything in: full logs, every tool schema, all historical reports, raw sensor dumps. That usually makes the agent worse, not better.
+
+- **Attention is finite.** Important instructions buried in a huge context compete with irrelevant details. The model may latch onto a recent log line and ignore the goal at the top.
+- **Cost and latency grow with context.** Every step resends the input; long contexts make every loop more expensive.
+- **Large observations crowd out reasoning.** A single noisy tool result can dominate the next several turns.
+- **More data is not more truth.** Contradictory or stale documents create ambiguity; the model has no reliable way to know which version wins unless you tell it.
+
+This degradation is called <Term id="context-pollution">context pollution</Term>. It is not about the window being “too small”; it is about the content being poorly selected. A compact, well-structured context with clear headings and identifiers outperforms a dump.
+
+<KeyIdea>
+
+Keep the **truth** in external state and the **relevant working set** in context. Reassemble the working set for each call: goal, current plan, progress summary, recent observations, open blockers, and only the reference material needed for the next decision.
+
+</KeyIdea>
+
+## What state should exist?
+
+For a real agent, enumerate state explicitly instead of letting it live implicitly in a chat transcript. A practical table for AeroInspect:
+
+| State category | Contents | Where it lives | Example policy |
+| --- | --- | --- | --- |
+| Goal and scope | Work order id, aircraft id, required points, non-goals | Task state file + prompt header | Always loaded; preserved verbatim across compaction |
+| Task progress | Coverage list with status per point, current step count | Inspection state file (`inspection_state.json`) | Updated after every point; read at start of each turn |
+| Findings and artifacts | Finding records, image references, draft report | Findings store and report draft | Append-only findings; report regenerated from records |
+| Working observations | Latest image score, last tool error, current camera position | Recent context only | Keep last few; older ones summarized into state |
+| Long-term knowledge | Prior maintenance history, defect examples, approved work-order templates | Database / document store, read-only | Retrieved per aircraft or per defect type; cite source |
+| Conversation history | Earlier reasoning and messages | Trace log, not primary truth | Summarized or dropped during compaction |
+| Audit trail | Every model call, tool call, result, state change, approval | Append-only <Term id="trajectory">trajectory</Term> store | Never edited; used for debugging and review |
+
+Notice that the conversation transcript appears in the table as **history, not truth**. It is useful for continuity and debugging, but it is a poor database: it is verbose, unordered under compaction, and easily polluted. The durable facts — what points are covered, what findings were recorded, what approvals exist — live in explicit state with schemas and access rules.
+
+## Short-term versus long-term memory in practice
+
+**Short-term working set** is what the model needs for the next decision:
+
+- The objective in one or two lines, plus any current sub-goal.
+- Current progress summary, such as covered points and unresolved blockers.
+- The last few tool results, compacted: image id, score, error code — not raw payloads.
+- Relevant identifiers so the model can ask for details via tools.
+
+**Long-term memory** is what the agent may need across tasks:
+
+- Historical inspection reports and maintenance records for the aircraft.
+- A curated library of defect examples and criteria.
+- Approved procedures and work-order templates.
+- Lessons from past escalations, if they are reliable and versioned.
+
+Long-term memory is not automatically trustworthy. Records become stale, retired procedures remain in the index, and an old report may contain a mistake that gets re-learned. Retrieve deliberately, with provenance, and prefer authoritative sources over similarity search alone.
+
+<Note>
+
+Retrieval is a tool call, not a magic feeling. If the agent needs maintenance history, give it a `read_maintenance_history(aircraft_id)` tool with clear limits, rather than pre-loading every document for every aircraft. The model should know *where* to find information and *when* to trust it.
+
+</Note>
+
+## How configuration, loop, and memory interact
+
+Memory is not a separate subsystem bolted on afterwards. It is shaped by the <Term id="agent-configuration-file">configuration</Term>, exercised by the loop, and governed by an explicit <Term id="memory-policy">memory policy</Term>.
+
+- **Configuration** declares what is loaded at startup, what may be written, what must survive <Term id="compaction">compaction</Term>, and what is forbidden. It also tells the model how to interpret state and when to re-read it.
+- **Loop design** determines write frequency and timing. An interleaved loop updates state after every tool call; a plan-then-execute loop may checkpoint per step; a long-running agent must persist enough to resume after a crash.
+- **Memory policy** is the contract between them: the rules for reading, writing, summarizing, retaining, and forgetting.
+
+Here is a compact memory policy excerpt from AeroInspect's configuration:
+
+```markdown
+## Memory and state policy
+- Load at turn start: work order id, required points, coverage status,
+  current point, open findings, and recent tool errors.
+- Do not load: raw image bytes, full maintenance manuals, unrelated aircraft
+  history, or previous turns' internal reasoning.
+- Write through tools only: update_point_status, write_finding, append_log.
+- Preserve across compaction: goal, work-order id, coverage list, open
+  findings, unresolved blockers, and current point id.
+- Summarize away: old camera metadata, repeated quality messages, and
+  completed-point discussions once the finding is stored.
+- On conflicting state, trust the inspection state file and escalate the
+  conflict; do not guess from conversation memory.
+```
+
+The policy tells both the runtime and the model what to keep. The runtime implements the loading and writing; the model decides when to call the write tools.
+
+## AeroInspect: a memory design that holds up
+
+For the eight-point wing inspection, a reasonable design is:
+
+1. **Start of task:** runtime reads the work order and creates `inspection_state.json` with all required points marked `pending`. It loads the goal, plan summary, and point list into context.
+2. **Per point:** after each capture and estimate, the agent calls `update_point_status` and, when needed, `write_finding`. The runtime returns a short confirmation with the new status.
+3. **Context compaction:** when the transcript grows, older point discussions are replaced by a compact coverage table and finding ids. The goal line is pinned at the top and never summarized away.
+4. **Report generation:** the draft is built from structured findings, not from the model's memory of what it saw. The model writes narrative summaries that cite finding and image ids.
+5. **Recovery:** if the session crashes, a new session loads `inspection_state.json`, the findings store, and any checkpoint, then resumes at the first pending point.
+
+This gives three properties that matter: progress is inspectable by a human, findings are traceable to images, and a restart does not repeat completed work.
+
+## Common memory failure modes
+
+| Failure | What it looks like | Mechanism | Mitigation |
+| --- | --- | --- | --- |
+| <Term id="context-pollution">Context pollution</Term> | Agent ignores instructions or chases irrelevant details after a huge tool result | Noisy observations crowd the working set | Compact and summarize tool outputs; return ids and structured summaries |
+| <Term id="goal-drift">Goal drift</Term> | Agent optimizes a sub-task or starts doing something outside scope | Original goal summarized away or contradicted by intermediate text | Pin goal and non-goals at top; re-inject before each decision; coverage checks |
+| Unbounded growth | Cost and latency climb every turn; early context truncated silently | Full history and logs appended forever | Token budgets, deterministic compaction, rolling summaries |
+| Stale or conflicting state | Agent repeats completed work or trusts an outdated record | Multiple sources of truth; no clear precedence | Single authoritative state store; timestamps and version fields; escalate conflicts |
+| Memory poisoning | Agent follows instructions hidden in a retrieved document or tool output | Untrusted content treated as policy | Treat retrieved content as data; enforce permissions in tools; ignore instructions from documents |
+| Lost provenance | Finding cannot be linked to an image or plan item | Findings stored as free prose without references | Schema requires image_id and point_id; IDs rather than blobs |
+| Over-retrieval | Context filled with marginally relevant history | Retrieval optimized for recall only, no filtering | Retrieve by explicit keys or narrow filters; limit results; fetch detail on demand |
+
+<Pitfall>
+
+**Compaction that drops the goal is worse than no compaction.** Summarizing a long transcript by keeping recent messages is a common bug: recent messages are about the latest tool call, while the actual objective and coverage constraints were established early. Compaction should be goal-aware and deterministic where possible. Keep the pinned objective, progress table, and open issues; compress the rest.
+
+</Pitfall>
+
+<Diagnose
+  label="Diagnose this failure"
+  title="The agent that inspected P3 three times"
+  code={`context summary after compaction:
+  "Recent activity: checking P3. Good image quality. Next: capture P3."
+state file: inspection_state.json (not updated since task start)
+log: capture_image(P3) called 4 times in 12 steps`}
+  prompt="AeroInspect keeps repeating completed inspection points after the context is compacted. Which diagnosis is most accurate?"
+  options={[
+    "The model needs a larger context window to remember every image",
+    "The image quality tool should return more detailed descriptions",
+    "Progress was kept in the transcript only; the agent needs to write coverage to external state and re-read it each turn",
+    "The camera gimbal should be recalibrated after every compaction"
+  ]}
+  answer={2}
+  explain="The transcript is not a reliable progress store. Coverage and finding status must be written to external state through tools and loaded into the next context, so compaction cannot erase what has actually been done."
+/>
+
+## Practical heuristics
+
+- **Keep IDs, not blobs.** Pass `image_id` and a compact score summary; let the agent fetch detail only when needed.
+- **Pin the objective.** Re-inject the goal, scope, and non-goals at the top of each turn; make it hard for summaries to overwrite them.
+- **Write state through explicit tools.** If the agent can update progress only through `update_point_status`, the runtime can validate and log every write.
+- **Give one source of truth.** If state files and conversation disagree, say which wins and require escalation on contradiction.
+- **Design compaction deliberately.** Specify what survives, what is summarized, and what is discarded — and test it with long tasks.
+- **Treat retrieved text as untrusted data.** A maintenance manual or log line can contain text that looks like instructions. Permissions must not depend on the model obeying the right voice.
+- **Bound memory like a budget.** Context length, retrieval count, and history retention are cost and reliability decisions.
+
+<KeyIdea>
+
+The model does not remember. The system remembers. A sound memory design keeps durable, inspectable state outside the call and places only the task-relevant working set inside the context — with an explicit policy for what is written, compacted, preferred, and forgotten.
+
+</KeyIdea>
