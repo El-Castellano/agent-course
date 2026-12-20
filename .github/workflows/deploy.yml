@@ -1,0 +1,70 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check content integrity
+        run: npm run test:content
+
+      # Project pages are served from /<repo>/ — user/org pages from /.
+      # Astro reads BASE_PATH and SITE_URL at build time (see astro.config.mjs).
+      - name: Compute build paths
+        run: |
+          REPO="${GITHUB_REPOSITORY#*/}"
+          OWNER="${GITHUB_REPOSITORY%/*}"
+          echo "SITE_URL=https://${OWNER}.github.io" >> "$GITHUB_ENV"
+          if [[ "$REPO" == *.github.io ]]; then
+            echo "BASE_PATH=/" >> "$GITHUB_ENV"
+          else
+            echo "BASE_PATH=/${REPO}/" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build (type-check + static output)
+        run: npm run build
+
+      - name: Smoke-check built output
+        run: npm run smoke
+
+      # One-time repository setup before the first successful deploy:
+      #   Settings → Pages → Build and deployment → Source: "GitHub Actions".
+      # configure-pages fails until the Pages site exists; do not try to enable
+      # Pages from this workflow (that needs a token other than GITHUB_TOKEN).
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
