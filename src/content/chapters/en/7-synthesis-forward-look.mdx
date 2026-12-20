@@ -1,0 +1,195 @@
+---
+num: 7
+slug: synthesis-forward-look
+minutes: 15
+title: "Synthesis and a Look Forward"
+shortTitle: "Synthesis & Forward Look"
+summary: "Assemble the layers into one defensible architecture, rehearse the review questions that catch weak designs, and separate what is changing in agent systems from what is not."
+objectives:
+  - Assemble configuration, loop design, memory, deployment, and evaluation into a single architecture description.
+  - Run a design review of an agentic system using a compact set of engineering questions.
+  - Describe where protocols and standards such as MCP and skills reduce integration cost — and where they do not.
+  - Identify which practices are likely to remain stable as models improve, and which are bets on current limitations.
+quiz:
+  - id: q1
+    prompt: "A team's design document says: 'The system prompt forbids the agent from moving the camera beyond the approved inspection volume.' What should a reviewer ask for next?"
+    options:
+      - "A longer system prompt that repeats the constraint with more emphasis"
+      - "Evidence that the motion runtime enforces the geofence and rejects out-of-volume commands, independent of what the model chooses"
+      - "A second model that reviews camera moves before they execute"
+      - "A note in the glossary defining 'approved inspection volume'"
+    answer: 1
+    explain: "Constraints that must hold with certainty belong on the deterministic boundary. The prompt may remind the model, but the reviewer needs to see the enforcement point — the motion controller or tool runtime — and a test showing out-of-volume commands fail."
+  - id: q2
+    prompt: "Which condition most clearly justifies splitting a single overloaded agent into an orchestrator plus specialists?"
+    options:
+      - "The task description uses the word 'complex'"
+      - "The agent's model is older than six months"
+      - "Distinct roles need different toolsets, least-privilege permissions, separate context, and independent verification"
+      - "The team would like to demonstrate a multi-agent architecture at a conference"
+    answer: 2
+    explain: "Multi-agent structure is organisational overhead. It earns its place when it solves a named limitation such as context isolation, least privilege, parallelism, or independent verification. Complexity alone, model age, or presentation value are not reasons."
+  - id: q3
+    label: "Applied scenario"
+    prompt: "SimPilot runs structural simulations that take several hours each and must survive restarts and waiting for engineer approval. Which architecture choice best matches that reality?"
+    options:
+      - "A single long-lived model call that keeps everything in context until approval arrives"
+      - "A stateless single-shot agent that starts from scratch if a step fails"
+      - "Persisted task state with checkpoints, idempotent side-effecting tools, bounded loops, and traceable approvals"
+      - "An unbounded peer debate among solver agents to reach consensus"
+    answer: 2
+    explain: "Long-running work fails in the gaps: crashes, timeouts, retries, and delayed people. Persisted state, idempotent tools, budgets, and an auditable approval path are what let the system resume safely instead of duplicating side effects or losing progress."
+---
+
+You have now seen each layer of an agentic system on its own. This final chapter puts them back together. The point is not to memorize a reference architecture; it is to be able to read or write one, defend the choices, and spot the places where a polished narrative hides a missing control.
+
+## One architecture, assembled
+
+Here is AeroInspect as it looks after the previous chapters have done their work. Read it as a single system, not a list of features.
+
+| Layer | AeroInspect choice | Artifact that records it | Where it is enforced | Signal that it failed |
+| --- | --- | --- | --- | --- |
+| Configuration | `aeroinspect.agent.md` v1.3: role, scope, non-goals, tools, memory policy, output contract, escalation, stop conditions | Markdown file under version control | Loaded by runtime as instructions; reviewed like code | Wrong tool choice, missing field, scope drift |
+| Loop design | Outer plan-then-execute route over required points; inner <Term id="interleaved-reasoning">interleaved reasoning</Term> and tools per point; bounded <Term id="reflection-loop">reflection</Term> on the report | Loop controller settings and policy section in the agent file | Controller enforces step, retry, replan, and revision caps | Repeated failing calls, skipped points, stalled revision |
+| Memory and state | `inspection_state.json` for coverage; append-only findings; goal and coverage pinned across compaction | State schema and <Term id="memory-policy">memory policy</Term> | Tools own state writes; runtime assembles each context | Repeated points, lost scope, untraceable findings |
+| Multi-agent | One agent by default; optional independent report reviewer under a human-owned sign-off | Handoff schema if a reviewer is added | Orchestrator owns acceptance; reviewer has read-only scope | Ping-pong review, duplicated work |
+| Deployment | Hybrid: local camera/state tools on a restricted network, model via logged gateway | Data-flow diagram and gateway policy | Motion controller geofence, tool allow-list, scoped credentials | Out-of-volume attempt, data egress outside policy, budget overrun |
+| Operations | Checkpointed runs, idempotent write tools, structured traces with config hash and cost, shadow and canary rollout | Trace store, rollout plan, changelog | Controller budgets, approval workflow, gateway rate limits | Silent spend growth, duplicate findings after restart, unreproducible incident |
+| Evaluation | Versioned golden set, layered checks, regression runs, failure taxonomy, human audit sample | Harness code, case files, regression report | CI gate and release review | A failure that no test anticipated, or a metric improving while controls weaken |
+
+<KeyIdea>
+
+A defensible agent architecture is not the one with the most impressive model. It is the one where every layer has a named artifact, an enforcement point, and a failure signal. If any of those three is missing, the design is not finished.
+
+</KeyIdea>
+
+### One inspection, end to end
+
+Trace a single run through the assembled system:
+
+1. A work order arrives. The runtime creates task state, loads the pinned goal and required points, and emits a trace with the configuration hash.
+2. The outer loop validates a route against reachability and step budget. Each point becomes a task with its own budget.
+3. For each point, the model moves the camera, captures an image, reads the compact observation, and decides whether to retry with adjusted exposure or record a result. A rejected move is returned as an error; retries are capped by the controller.
+4. After each point, the runtime writes coverage and any finding through tools. Image bytes never enter the context, only ids and compact scores.
+5. After the route completes, a deterministic validator checks coverage, schema, and evidence links. A bounded critique pass can revise the narrative; it cannot invent findings.
+6. If coverage is incomplete or a finding is uncertain above threshold, the agent escalates with a structured evidence package. A human reviews and decides.
+7. The trace, cost, and final report are stored. If the run crashed midway, a restart resumes from the checkpoint at the first pending point without duplicating findings.
+
+<Analogy>
+
+Think of an aircraft's **dispatch release**. No single document or person makes a flight safe. The maintenance log, the weight-and-balance sheet, the weather briefing, the checklist, and the captain's sign-off each cover a different failure. The release is a system of records and authorities. An agent architecture should be reviewable in the same spirit: each control has an owner and a record, and none of them is replaced by a strongly worded paragraph in the flight manual.
+
+</Analogy>
+
+## A design-review script
+
+Use these questions on your own design or someone else's. The answers should point to artifacts, not opinions.
+
+1. **What is the job, and what is out of scope?** Ask for the role, goal, non-goals, and output contract. If they live only in a chat history, the system has no stable configuration.
+2. **Which behaviors must be guaranteed, and where are they enforced?** Trace each “must never” to a boundary outside the model: permissions, scoped credentials, interlocks, controller caps, validators, approvals.
+3. **What does the loop do when the environment disagrees with the plan?** Look for replan triggers, retry caps, error handling, and escalation paths.
+4. **Where does state live, and what happens after compaction or a crash?** Ask which store is authoritative, how progress is written, and how a restart resumes without duplicating actions.
+5. **What can the agent's mistakes cost?** Check blast radius: what writes are reachable, what runs in a sandbox, what needs <Term id="human-in-the-loop">human-in-the-loop</Term> approval, and whether the default on timeout is a safe stop.
+6. **Why are there multiple agents?** Require a named limitation — context isolation, least privilege, independent verification, parallelism — and evidence of bounded coordination.
+7. **How do you know it works, and how do you know it still works?** Ask for the golden set, constraint checks, regression process, and one recently reproduced failure that became a test.
+8. **Which version produced this result?** Ask for configuration hash, model version, tool versions, and cost. If the answer is “latest,” the trace is not reviewable.
+
+<Disclosure title="Signs a design review should slow down" subtitle="Listen for these phrases — each one often hides an unfinished layer">
+
+- **“The prompt says never…”** — find the enforcement point outside the model.
+- **“It usually works in the demo.”** — ask which hard cases were tested and how often the demo was repeated.
+- **“The agent remembers…”** — ask which external store is authoritative and what survives compaction.
+- **“The orchestrator will coordinate the other agents…”** — ask for the shared-state schema, ownership, depth cap, and total budget.
+- **“We can just reuse the API key from the prototype.”** — ask about environment separation, least privilege, and egress.
+- **“We ran the tests last month.”** — ask what changed since, and whether the model version still resolves to the same weights.
+- **“That error is rare.”** — ask whether a rare error can take an irreversible action, and what happens when the retry repeats it.
+
+</Disclosure>
+
+## Standards and interoperability
+
+The ecosystem around agents is still moving, but a few conventions are doing real work. Two are worth knowing by name.
+
+**<Term id="mcp">Model Context Protocol (MCP)</Term>** is an open protocol for exposing tools and resources to model applications through a standard interface. Before it, every assistant product had its own plugin format, and every tool had to be wrapped once per vendor. With a common interface, an MCP server for an inspection image store or a solver job service can be reused across compatible hosts. What MCP does **not** do is decide whether an agent should be given a capability, or enforce that the capability is used safely. Exposure is not authorization: a tool available over MCP still needs least-privilege credentials, permission checks, and audit logging at the tool boundary.
+
+**<Term id="skill">Skills</Term>** are loadable, versioned instruction packages — typically a folder with a `SKILL.md` and supporting scripts or reference files — that an agent can pull in on demand. They address a practical problem: not everything belongs in the always-on configuration. A short core file can describe identity, scope, tools, and escalation, while a detailed procedure for “handling a repeating wing-root defect” or “re-running a solver with refined mesh settings” loads only when relevant. Skills still rely on the same discipline as the main agent file: clear scope, honest constraints, and enforcement in tools. A skill is a library card, not a new authority.
+
+Standards reduce integration cost; they do not substitute for architecture. A system with MCP tools and a shelf of skills can still have no state policy, no budgets, an open write path, and no evaluation. Use standards to make components portable, then apply the same review questions to the system that uses them.
+
+## A look forward — without the hype
+
+Agent systems are changing quickly, and some of today's engineering compromises are bets on current model limitations. Some bets will look dated soon. Others are likely to remain because they come from the nature of probabilistic systems acting in the world.
+
+### Likely to change
+
+- **Perception and input handling.** Multimodal models will keep improving at reading images, plots, drawings, logs, and sensor traces. Some narrow specialist tools — for example, a dedicated defect classifier — may be replaced by a general model with a good rubric, or may remain because they are cheaper, faster, more calibrated, and independently verifiable.
+- **Model choice and hosting.** The frontier and the cost/performance frontier will move, and models suited to local, low-latency, or air-gapped deployment will improve. That makes <Term id="version-pinning">version pinning</Term> and regression evaluation more important, not less.
+- **Protocols and tool ecosystems.** Interfaces such as MCP, skills, and common tracing formats will reduce bespoke integration work. Expect tool reuse to get easier and permission boundaries to remain your responsibility.
+- **Long-horizon capability.** Models will get better at sustained multi-step work. Some tasks that currently need careful scaffolding may eventually need less of it. Good evaluation will let you tell which scaffolding has become unnecessary.
+
+### Likely to remain
+
+- **The model is probabilistic.** A better model makes fewer mistakes, not none. Requirements with zero tolerance still need deterministic enforcement on the boundary.
+- **Context is a working set.** Larger windows will not make dumping everything into the prompt a good idea. Selecting relevant state, returning compact observations, and keeping truth in external stores will stay good engineering.
+- **Loops need stop conditions.** Any system that can call tools repeatedly needs budgets, retry policies, and escalation. Autonomy without bounds is not a feature.
+- **State must survive the conversation.** Crashing, compacting, and resuming are realities of real work; explicit external state and idempotent side effects remain the answer.
+- **Evaluation is the feedback loop.** You cannot improve what you do not measure. Golden sets, constraint checks, traces, and failure classification will outlive any particular model generation.
+- **Humans own accountability.** For safety-relevant and irreversible actions, a person or an organisation is accountable. The agent can prepare evidence and recommendations; the approval and its record remain part of the system.
+
+<KeyIdea>
+
+Do not design around how smart the model is today. Design around **how you will detect and contain it being wrong**, and keep the parts that are cheap to verify independent of the model. Better models raise the ceiling; architecture determines the floor.
+
+</KeyIdea>
+
+## Capstone: a one-page architecture brief
+
+Pick one of the running examples — or a system from your own work — and write a one-page architecture brief that someone could review without reading this course. Use the practice pad below; your draft stays in your browser.
+
+<PracticePad
+  id="ch7-architecture-brief"
+  prompt="Write a one-page architecture brief for AeroInspect, ForgeFlow, or SimPilot. Name the artifact, enforcement point, and failure signal for each layer, and include the one thing you would test first."
+  placeholder={"System: …\nJob and non-goals: …\nLoop: …\nState and memory policy: …\nDeployment and permissions: …\nEvaluation: the first golden-set cases and constraint checks: …"}
+  rows={16}
+/>
+
+<Checklist
+  id="ch7-brief-check"
+  title="Brief self-review"
+  items={[
+    "The job, non-goals, and output contract fit in a few sentences",
+    "Every 'must never' names an enforcement point outside the model",
+    "The loop has budgets, retry limits, replan triggers, and stop conditions",
+    "Authoritative state, compaction rules, and crash recovery are explicit",
+    "If there are multiple agents, each exists for a named limitation and coordination is bounded",
+    "Data flows, permissions, and approval gates are described concretely",
+    "The evaluation plan includes task success, constraint compliance, cost, and at least one hard case",
+    "The first test I would write is named, and it targets the riskiest assumption"
+  ]}
+/>
+
+<Disclosure title="Sample brief: SimPilot (structural simulation orchestration)" subtitle="One reasonable answer — compare it with yours, but yours need not match">
+
+**System:** SimPilot, an orchestrator for structural simulation studies.
+
+**Job and non-goals:** Prepare, run and verify structural simulations against a request, and return a traceable report. Non-goals: changing approved material allowables, certifying design, or launching a run above declared cost limits without engineer approval.
+
+**Configuration and roles:** An orchestrator owns scope, manifests, budgets and final reporting. Mesh, solver and results-review specialists each have narrow instructions, a small toolset, and an output schema. A human reviewer approves runs that fail verification or exceed limits.
+
+**Loop:** Plan-then-execute for the study pipeline with validation before execution; interleaved reasoning inside each specialist's task; bounded reflection by the results reviewer against convergence and plausibility criteria; explicit replan or escalation on mesh failure or repeated solver error.
+
+**State and memory:** `sim_manifest.json` is authoritative for task status, artifact ids, approvals, and budgets. Each specialist receives only its task and referenced ids; solver logs stay in the run store and are read on demand. Checkpoints after each pipeline step; restart resumes from the first incomplete step and reattaches to existing jobs.
+
+**Deployment and permissions:** Local simulation tools and data on the engineering network; model calls through a logged gateway. Specialists hold scoped read/execute credentials and cannot modify material allowables. Solver submission uses idempotency keys; side-effecting calls are reconciled after a crash. Traces include configuration hash, model version, tool versions, and cost.
+
+**Evaluation:** A versioned golden set of studies — converged baseline, mesh quality failure, non-converging solver, timeout-and-resume, implausible result that must escalate, and a request above the cost limit. Checks cover end-to-end report acceptance, zero unauthorized writes, idempotent resubmission (no duplicate jobs), escalation routing, and cost per accepted study. Every reproduced failure enters the regression set before the fix is merged.
+
+**First test:** A crash after solver submission but before status recording, to verify that restarting reattaches to the existing job rather than submitting a second one.
+
+</Disclosure>
+
+## Closing
+
+You started with a definition — a model in an environment, acting in a loop — and finish with a discipline. The discipline is to make choices explicit, put limits where code can hold them, keep state where it can be inspected, and judge every change against evidence. Models will keep changing. Configuration, loops, memory, boundaries, operations, and evaluation are how engineers turn a changing component into a system that other people can rely on.
+
+For your own practice, revisit the chapters as your system encounters its first real failures. The <Term id="failure-taxonomy">failure taxonomy</Term> and the design-review script are meant to be used, not just read. Keep the agent file under version control, keep the traces, keep the golden set honest, and keep the deterministic boundary where your worst consequences live.
