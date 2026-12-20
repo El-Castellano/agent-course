@@ -1,0 +1,313 @@
+---
+num: 2
+slug: core-loop-designs
+minutes: 55
+title: "Core Loop Designs"
+shortTitle: "Core Loop Designs"
+summary: "Choose the control flow around the model: reactive, planned, interleaved, reflective, and human-in-the-loop patterns — and their trade-offs."
+objectives:
+  - Describe five core loop designs and when each is a sensible default.
+  - Compare them on latency, cost, reliability, and implementation complexity.
+  - Recognise failure modes specific to each loop and the stop conditions that contain them.
+  - Explain how configuration choices make some loops easy and others fragile.
+quiz:
+  - id: q1
+    prompt: "Which loop design is usually the best default for an agent doing open-ended tool work where each result changes what should be tried next?"
+    options:
+      - "Reactive loop with no state tracking"
+      - "Interleaved reasoning and tool use, with step and cost budgets"
+      - "Plan-then-execute with no replanning trigger"
+      - "A single reflection pass over an initial guess"
+    answer: 1
+    explain: "Interleaved reasoning lets the agent re-decide after every real observation, which is essential when tool results change the next best step. It still needs budgets and stop conditions to stay bounded."
+  - id: q2
+    prompt: "What is the main reliability risk of a plan-then-execute loop in a changing environment?"
+    options:
+      - "It always uses more tokens than an interleaved loop"
+      - "It cannot call tools at all"
+      - "The plan becomes stale when conditions change, and the agent keeps executing it unless a replan trigger fires"
+      - "It guarantees deterministic output"
+    answer: 2
+    explain: "Plan-then-execute is efficient because it commits up front. That same commitment is the weakness: without checkpoints and explicit replanning triggers, it can keep following a plan built from outdated assumptions."
+  - id: q3
+    label: "Applied scenario"
+    prompt: "An inspection agent drafts a report and then asks a second model call to critique it against a coverage rubric before revising. It repeats this up to three times and stops early if a validator accepts the report. What pattern is this, and what makes it well-bounded?"
+    options:
+      - "A reflection loop with a hard iteration cap and an external acceptance check"
+      - "A pure reactive loop with no stopping rule"
+      - "A multi-agent peer swarm with unbounded debate"
+      - "A plan-then-execute loop that never replans"
+    answer: 0
+    explain: "Draft-critique-revise is a reflection loop. The iteration cap and the validator give it a bound and a checkable acceptance criterion, which prevents endless polishing and ungrounded self-praise."
+---
+
+Configuration tells the model what kind of worker it is. **Loop design** tells it how work proceeds between observations: when it plans, when it acts, when it checks itself, and when a person is brought in.
+
+The same model and almost the same configuration file can produce very different systems depending on the loop around it. A reactive loop may finish a routine inspection cheaply or wander in circles. A plan-then-execute loop may complete a predictable job in one pass or march confidently past a changed condition. The loop is where most reliability gains — and most runaway costs — live.
+
+## What every loop shares
+
+Every agent loop repeats some version of the same cycle:
+
+1. **Observe** the current state (task, environment, last tool result).
+2. **Decide** what to do next (explicitly or implicitly, in generated text or structured output).
+3. **Act** through a tool or produce a final answer.
+4. **Evaluate progress** against stop conditions and budgets.
+
+The five patterns below differ in *where* planning, verification, and human judgment sit in that cycle. They are building blocks, not religions; production systems often combine them.
+
+## Reactive loop
+
+<LoopDiagram pattern="reactive" />
+
+A <Term id="reactive-loop">reactive loop</Term> chooses the next action from the latest observation and whatever compact state is provided. It does not maintain a multi-step plan. It sees a point, moves the camera, captures an image, records a finding, and looks at the next item.
+
+**When it works well**
+
+- The task is a short, well-bounded reaction with clear triggers.
+- The environment is stable and the correct action for each observation is obvious.
+- Latency matters and a cheap turn is more valuable than global optimization.
+- An external controller or workflow already sequences the steps; the model only handles one local decision at a time.
+
+**Where it fails**
+
+- **Myopia.** It may re-check the same point or miss an unvisited point because nothing tracks global coverage.
+- **Thrashing.** Small noisy changes in observations can flip the chosen action back and forth.
+- **No recovery plan.** When an action fails, a purely reactive agent may try the same move again unless the state captures the failure.
+
+<Note>
+
+Reactive does not mean “stateless.” Even a reactive loop can read an explicit coverage list from external memory (Chapter 3). The “reactive” part refers to the absence of look-ahead planning, not the absence of state.
+
+</Note>
+
+AeroInspect could use a reactive loop for a single well-instrumented point, or as the inner step of a larger planner. Using it for a full eight-point inspection with only the conversation transcript as state is how you get skipped points and repeated photos.
+
+## Plan-then-execute
+
+<LoopDiagram pattern="plan" />
+
+A <Term id="plan-then-execute">plan-then-execute</Term> loop commits to an ordered sequence of steps up front and then executes them, usually stopping to replan only when a defined trigger fires. The plan itself might be generated by the model, selected from a template, or written by a human.
+
+**When it works well**
+
+- The workflow is predictable: run solver A, check convergence, run post-processing, export results.
+- Up-front planning lets a human review and approve the plan before any action happens.
+- Steps are expensive or rate-limited, so avoiding per-step replanning saves time and money.
+- The plan can be checkpointed and resumed after a crash.
+
+**Where it fails**
+
+- **Stale plans.** The world changed after step two; the plan still assumes the old conditions.
+- **Hallucinated feasibility.** The model may plan a step that no tool can perform or that violates a limit.
+- **Compounding error.** A wrong assumption in step one propagates through the rest of the sequence because nobody re-checked.
+- **Plan inertia.** Without an explicit replan trigger, the agent treats the plan as sacred even when observations contradict it.
+
+<Checklist
+  id="ch2-plan-guards"
+  title="Guards for plan-then-execute"
+  items={[
+    "Plan is validated against available tools and budgets before execution",
+    "Each step has a verification check before moving to the next",
+    "Explicit replan triggers are defined (failed check, unexpected observation, new evidence)",
+    "Progress is checkpointed so a crash does not restart the whole plan",
+    "Replanning has its own iteration cap"
+  ]}
+/>
+
+In AeroInspect, an outer plan-then-execute loop is useful for the inspection route: plan an efficient order over required points, then inspect each point. The execution of one point can itself use an interleaved loop. If the camera cannot reach a point, that is a replan trigger, not a reason to skip the point silently.
+
+## Interleaved reasoning and tools
+
+<LoopDiagram pattern="interleaved" />
+
+An <Term id="interleaved-reasoning">interleaved reasoning</Term> loop alternates between reasoning about the next step, calling a tool, reading the result, and reasoning again. In the literature you will see this called <Term id="re-act">ReAct</Term> — short for reason plus act. It is the most important modern default for agents that solve open-ended tasks with tools.
+
+Each turn looks roughly like this:
+
+- Read the current state and latest observation.
+- Decide the most useful next action from the available tools.
+- Emit a tool call with specific arguments.
+- Receive a real observation: an image score, a solver residual, an error.
+- Update the working state and decide again.
+
+**Why it is powerful**
+
+- Decisions are grounded in fresh evidence instead of an optimistic plan.
+- The agent can recover from errors, choose a different tool, or ask for help.
+- It handles variation: a new defect type, an unexpected simulator warning, a missing record.
+
+**What it costs**
+
+- More model calls per task → higher latency and token cost.
+- More chances to loop, repeat failed calls, or chase irrelevant observations.
+- The observation stream can flood the context if tool outputs are not compacted.
+- Written reasoning is generated text, not a guaranteed window into the model's actual computation. A convincing rationale can still justify a wrong action.
+
+<KeyIdea>
+
+Interleaved reasoning is the right default when the next action depends on what the last action revealed. Pair it with hard **step and cost budgets**, explicit <Term id="stop-condition">stop conditions</Term>, and compact observations. Reasoning text is a planning aid, not evidence of correctness — only observations and checks are evidence.
+
+</KeyIdea>
+
+For AeroInspect, the per-point inspection is naturally interleaved: move the camera, capture, see the image quality, maybe re-capture or switch to a different exposure, then estimate the defect, then record the finding. The agent should not blindly capture all eight images before looking at the first result, because a failed gimbal move at point two may require a different strategy.
+
+<Pitfall>
+
+**Do not let the reasoning trace become the data store.** It is tempting to let the agent “remember” what it has done by writing about it in its thinking. Context compaction will erase or distort that narrative. Coverage, findings, and failures belong in explicit external state that the runtime can read back.
+
+</Pitfall>
+
+## Reflection and critique loops
+
+<LoopDiagram pattern="reflection" />
+
+A <Term id="reflection-loop">reflection loop</Term> adds a verification step: produce a draft, critique it against criteria, revise it, and repeat until acceptance or a hard cap. The critique can come from the same model, a separate model call, deterministic validators, tests, or a human reviewer.
+
+**When it works well**
+
+- Quality can be checked against explicit criteria: schema validation, coverage checklist, numeric tolerances, tests, a rubric.
+- The first draft is cheap and the expensive part is catching mistakes before release.
+- Revision improves specific defects rather than rewriting endlessly.
+
+**Where it fails**
+
+- **Self-confirmation.** Asking the same model to “check your work” with no external evidence often produces reassurance instead of detection.
+- **Infinite polishing.** Without a cap and an acceptance test, the loop can revise forever or oscillate between two versions.
+- **Goal drift.** A critic focused on style can push the agent away from the actual requirement.
+- **Cost amplification.** Every revision is another full or near-full model call.
+
+<Note>
+
+The most reliable critics are **grounded**: a JSON schema validator, a coverage checker, a unit test suite, an image quality metric, or a second reviewer with the original requirement in front of them. An ungrounded self-critique can still be useful for structure and clarity, but do not mistake it for verification. See <Term id="rubric">rubric</Term> for how to make criteria explicit.
+
+</Note>
+
+AeroInspect uses reflection near the end of an inspection: draft the report, run a deterministic coverage and schema check, critique the narrative for unsupported claims, revise once or twice, then stop at a hard cap and escalate if the report still fails validation.
+
+## Human-in-the-loop patterns
+
+A <Term id="human-in-the-loop">human-in-the-loop</Term> pattern inserts a person at a meaningful decision point. It is not a single pattern; where you put the gate depends on risk, reversibility, and latency.
+
+| Pattern | How it works | Good for | Main risk |
+| --- | --- | --- | --- |
+| Pre-action approval | Agent proposes an action; human approves before it executes | Irreversible writes, motion commands, maintenance record changes | Slow; reviewers rubber-stamp if prompts are noisy |
+| Post-draft review | Agent completes a draft; human reviews before release | Reports, recommendations, plans before expensive execution | Reviewers trust polished output too much |
+| Exception escalation | Agent works autonomously; human is called only on defined triggers | Bounded routine tasks with clear escalation rules | Bad triggers hide novel failures |
+| Sampling audit | Agent runs autonomously; humans audit a sample of trajectories | Mature, measurable workflows with low error cost | Problems may go undetected between audits |
+
+<Term id="autonomy-level">Autonomy level</Term> should be chosen per action class, not as one global slider. AeroInspect might move the camera and capture images autonomously, write draft findings autonomously, but require a supervisor to approve any escalation that requests a re-inspection or touches a released maintenance record. That is more defensible than “the agent is either autonomous or not.”
+
+<Analogy>
+
+Think of a **pilot's autopilot modes**. Autopilot can hold altitude while the pilot monitors; it does not get to decide on its own to land in fog or skip a checklist. Each function has a different authority level because the consequences differ. An agent's tools should be wired the same way.
+
+</Analogy>
+
+## Trade-off comparison
+
+The table is a starting point, not a law of nature. “Reliability” always depends on the environment and the quality of tools, configuration, and evaluation.
+
+| Pattern | Latency | Cost | Reliability in the right setting | Complexity | Best for | Avoid when |
+| --- | --- | --- | --- | --- | --- | --- |
+| Reactive | Low | Low | Good for simple local reactions; poor global coverage | Low | Single-step triage, stable triggers, inner loop under a workflow | Multi-step tasks with dependencies or global constraints |
+| Plan-then-execute | Medium up front, low per step | Low to medium | High for predictable workflows; brittle to change | Medium | Known procedures, human-approved plans, batch jobs | Environment is volatile or plan feasibility is uncertain |
+| Interleaved reasoning + tools | Medium to high | Medium to high | High with bounds and good observations; prone to loops without them | Medium | Open-ended tool use, debugging, inspection, simulation setup | Strict low-latency paths or very tight budgets without guidance |
+| Reflection / critique | High per revision | High | High when critics are grounded; poor as self-praise | Medium | Report drafting, schema/checklist compliance, output polishing | Subjective tasks with no checkable criteria; open-ended loop caps |
+| Human-in-the-loop | Adds human wait time | Human attention is expensive | Very high for gated risks; rubber-stamping weakens it | Medium to high | Irreversible writes, safety-critical steps, escalation | High-volume low-risk actions where gates become noise |
+
+## Choosing a design
+
+Ask these questions in order. The first ones that bite should drive the choice.
+
+1. **What is the cost of a wrong action?** If it is irreversible or safety-relevant, add a gate or a <Term id="dry-run">dry run</Term>, regardless of loop style.
+2. **Does the next step depend on what the last action returns?** If yes, interleaved reasoning is the natural default. If no, plan-then-execute or a deterministic workflow may be simpler.
+3. **Is the workflow predictable and repeatable?** If yes, a plan — or even a plain workflow without an LLM in the control path — can be cheaper and more reliable than an open loop.
+4. **Can quality be checked automatically?** If yes, add a bounded reflection step with a grounded validator. If not, rely on escalation or human review rather than self-critique.
+5. **What are the latency and cost limits?** Set budgets before choosing; a pattern that cannot fit the budget is not a candidate.
+6. **Can we observe and stop it?** Every loop needs <Term id="stop-condition">stop conditions</Term>, logs, and a way to terminate stuck runs.
+
+<KeyIdea>
+
+Production loops are usually **layered**, not single-pattern. A common robust shape is: plan the outer route → interleave reason and tools per step → reflect on the final deliverable against a rubric → require human approval before an irreversible release. Each layer has its own budget and exit condition.
+
+</KeyIdea>
+
+For AeroInspect, a defensible composite design looks like this:
+
+- **Outer plan-then-execute:** build and validate a route over the required points; replan if a point becomes unreachable or new evidence changes priority.
+- **Inner interleaved loop:** per point, move, capture, inspect the result, and decide whether to retry with adjusted exposure or record the result.
+- **Bounded reflection:** run schema and coverage checks on the report, critique unsupported claims, and revise at most twice.
+- **Human gate:** escalate uncertain findings or incomplete coverage; never write to released maintenance records without approval.
+
+## How configuration shapes loop behavior
+
+Loop design is not only code. The configuration file declares the policy that makes a loop safe or fragile.
+
+| Loop policy | Configuration should say | What goes wrong if omitted |
+| --- | --- | --- |
+| Replan triggers | Which observations invalidate the plan, and how many replans are allowed | Plan inertia after the world changes |
+| Step and cost budgets | Maximum tool calls, time, and token spend per task | Runaway interleaved loops |
+| Tool retry policy | How many times to retry a failing call, and when to change strategy | Repeated identical failures |
+| Reflection criteria | Which validator or rubric defines acceptance, and the maximum revisions | Endless polishing or self-confirming critique |
+| Autonomy and approvals | Which actions need human approval, and which can run automatically | Either reckless writes or useless approval spam |
+| Escalation format | What evidence and summary to attach when handing off | Humans cannot act on vague alerts |
+| Memory writes | When state is updated externally, and what survives compaction | Agent “remembers” progress that was never saved |
+
+Here is how two different loop choices change what the same AeroInspect logic emphasizes in its configuration.
+
+<CompareToggle labels={["Policy for plan-then-execute route", "Policy for interleaved per-point work"]} ariaLabel="Compare loop policies in configuration" start={0}>
+
+<div slot="a">
+
+```markdown
+## Route planning
+- Build a route covering all required points before moving the camera.
+- Validate each planned move against reachability and step budget.
+- Replan once if a planned move fails or a new point is required.
+- Record the approved route in inspection_state.json before execution.
+```
+
+The plan is the contract. Verification happens at plan time and at each step boundary; replanning is the exception.
+
+</div>
+
+<div slot="b">
+
+```markdown
+## Per-point inspection
+- For each point, decide the next tool call from the latest observation.
+- Move the camera, capture, and inspect image quality before estimating defects.
+- Retry a failed call at most twice with changed arguments; then escalate.
+- Stop after 4 tool calls for one point and record an "incomplete" status.
+```
+
+The decision is local and evidence-driven. The budget and retry rule are what keep the flexibility from becoming a loop.
+
+</div>
+
+</CompareToggle>
+
+<Diagnose
+  label="Diagnose this failure"
+  title="The camera that kept retrying"
+  code={`step 1: capture_image("P2") -> ERROR camera_busy
+step 2: capture_image("P2") -> ERROR camera_busy
+step 3: capture_image("P2") -> ERROR camera_busy
+step 4: capture_image("P2") -> ERROR camera_busy
+step 5: capture_image("P2") -> ERROR camera_busy
+... (budget exhausted)`}
+  prompt="The interleaved inspection agent kept retrying the same failing camera call until the step budget ran out. Which change addresses the root design problem rather than just the symptom?"
+  options={[
+    "Increase the total step budget so the camera has more chances",
+    "Add a retry policy to the configuration and enforce a per-point retry/error limit in the loop controller",
+    "Remove camera_busy error reporting from the tool",
+    "Switch the entire system to a pure reactive loop"
+  ]}
+  answer={1}
+  explain="The loop lacked a retry policy and a hard cap on repeated failures. Enforcing a limit in the controller and telling the model how to respond (change strategy or escalate) stops the thrash; raising the budget only makes it fail more slowly."
+/>
+
+## Chapter summary
+
+Loop design determines how an agent spends its next turn: reacting to the latest observation, following a plan, interleaving reasoning with tools, checking its own draft, or pausing for a human. Reactive and planned loops are cheap and predictable in stable settings. Interleaved loops are the flexible default for open-ended tool work, provided they have budgets, retry policies, and stop conditions. Reflection helps when criteria are checkable. Human gates belong where errors are costly or irreversible. In practice, combine them deliberately — and encode the loop's policy in the agent file so the model knows where the guardrails are, even though the runtime must enforce them.
