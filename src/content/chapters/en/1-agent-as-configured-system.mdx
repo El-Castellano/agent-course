@@ -1,0 +1,404 @@
+---
+num: 1
+slug: agent-as-configured-system
+minutes: 50
+title: "The Agent as a Configured System"
+shortTitle: "Agent Configuration & Markdown"
+summary: "Treat the agent file as a versioned engineering artifact: what it contains, how it enters the model's context, and how it evolves."
+objectives:
+  - Explain why a persistent, structured agent file is more useful than a one-off chat prompt.
+  - Name and describe the sections that commonly appear in an agent configuration file.
+  - Trace how a Markdown agent file is assembled into context at runtime — and where the model's authority ends.
+  - Critically review a weak configuration and rewrite it into a scoped, testable one.
+quiz:
+  - id: q1
+    prompt: "A configuration says: 'Only write findings to the maintenance database after a supervisor approves.' Where must that restriction be enforced to be reliable?"
+    options:
+      - "Only in the Markdown file, because the model reads it carefully"
+      - "In a second, louder sentence in the system prompt"
+      - "In the tool runtime, which checks approval state before executing the write"
+      - "In the final report template"
+    answer: 2
+    explain: "Instructions influence the model, but only code at the tool boundary can guarantee the write does not happen without approval. The Markdown line is still useful as an advisory instruction, but it is not the enforcement."
+  - id: q2
+    prompt: "Which of these is a sign of a weak agent configuration?"
+    options:
+      - "It lists explicit non-goals and stop conditions"
+      - "It gives the agent a vague mission such as 'be helpful, thorough, and safe' with every tool available"
+      - "It defines an output schema with required provenance fields"
+      - "It records a changelog and the model version used in evaluation"
+    answer: 1
+    explain: "Vague mission language and unconstrained tools give the model no clear scope, no way to prioritize trade-offs, and no testable behavior. The other options are signs of a reviewable configuration."
+  - id: q3
+    label: "Applied scenario"
+    prompt: "AeroInspect is asked to inspect a wing with eight mandatory points, but the work order arrives with only five points listed. What is the best behavior to specify in the configuration?"
+    options:
+      - "Inspect the five listed points and silently complete the report"
+      - "Inspect all points visible on the aircraft, ignoring the work order"
+      - "Stop immediately without recording anything"
+      - "Inspect the five listed points, record the coverage gap, and escalate the discrepancy before signing the report"
+    answer: 3
+    explain: "A good configuration tells the agent what to do when reality does not match the plan: complete the authorized work, preserve the evidence, and escalate the mismatch rather than inventing missing scope or hiding the gap."
+---
+
+A model by itself has no stable identity, no job description, and no memory of yesterday's shift. It has a context window and a probability distribution. Everything that makes it a particular agent with a particular job has to be supplied from outside: instructions, tools, state, and boundaries.
+
+The **agent configuration file** is where much of that intent lives. In this course we use Markdown files, usually named something like `aeroinspect.agent.md`. They are readable by humans, diffable in Git, portable across model providers, and close enough to natural language to express judgment — while structured enough to review.
+
+## Why persistent structured text?
+
+A chat prompt is a message. A configuration file is an engineering artifact. The difference is not the file extension; it is what the artifact makes possible.
+
+| Property | One-off chat prompt | Versioned agent file |
+| --- | --- | --- |
+| Reproducibility | Hard to recover exactly what was said | Exact text is in Git with a commit hash |
+| Review | Ad hoc, one person | Reviewed like code, with owned sections |
+| Debugging | Guess from memory | Compare the exact version used in a failing trace |
+| Portability | Copy-paste drift between tools | Same file can be loaded by different runtimes |
+| Evolution | Rewritten from scratch | Small changes with a changelog and regression checks |
+| Safety | Wishes buried in prose | Constraints named, then enforced in the tool runtime |
+
+<Note>
+
+There is **no single universally ratified “Markdown standard”** for agent files. You will encounter related conventions — `AGENTS.md` for repository guidance, `SKILL.md`-style skill packages, system prompts, Cursor rules, Copilot instruction files, and vendor-specific agent manifests. They share a family resemblance: persistent natural-language instructions plus metadata. Treat the structure below as a durable, model-agnostic pattern rather than a claim that one schema is law. Check your runtime's actual loading rules.
+
+</Note>
+
+## What an agent file contains
+
+A useful way to design the file is to ask what questions an engineer taking over the shift would need answered. A strong file usually has the following sections. Not every agent needs every section in full, but missing a section should be a conscious decision.
+
+| Section | Question it answers | Common failure when missing |
+| --- | --- | --- |
+| Identity and role | Who is this agent, and what kind of worker is it? | The model defaults to a generic helpful assistant |
+| Goal, scope, and non-goals | What outcome is it responsible for, and what is out of scope? | Scope creep and effort spent on the wrong problem |
+| Operating context | Where does it act, what state is it given, what assumptions hold? | Confident actions based on invented environment facts |
+| Tools and skills | Which capabilities exist, when to use each, and when not to? | Random tool selection, unnecessary or missing calls |
+| Memory and state policy | What does it load, write, summarize, or forget? | Unbounded context, stale state, or lost progress |
+| Constraints and safety | What must never happen, and what needs approval? | Rules only in prose, with no runtime enforcement |
+| Output contract | What must the result look like, and what makes it valid? | Unparseable reports and untraceable claims |
+| Escalation and handoff | When and how does it ask a human or another agent? | Silent guessing on risky cases |
+| Stop conditions and budgets | When does it finish, pause, or give up? | Loops that never terminate or escalate too late |
+| Evaluation criteria | How will success and failure be judged? | No way to tell whether a change improved anything |
+| Examples and edge cases | What do good and tricky cases look like? | Repeated misunderstandings of ambiguous rules |
+| Version and changelog | Which version is this, and what changed? | Regressions nobody can attribute |
+
+<KeyIdea>
+
+A configuration file is not a script. It is a **policy document for a probabilistic worker**: clear about goals, scope, tools, memory, constraints, outputs, and escalation. Anything that must happen with certainty belongs in code, not in a stronger sentence.
+
+</KeyIdea>
+
+## A working example: `aeroinspect.agent.md`
+
+Here is a reasonably complete configuration for the running AeroInspect example. We will refer back to pieces of it in later chapters.
+
+```markdown
+---
+name: aeroinspect
+version: 1.3.0
+owner: Hangar Automation Team
+last_reviewed: 2026-11-18
+---
+
+# AeroInspect — Aircraft Wing Inspection Agent
+
+## Role
+You are an inspection agent working in a hangar bay. You operate a camera rig
+to inspect a composite wing against a work order. You do not certify aircraft
+airworthiness and you do not command flight hardware.
+
+## Goal and scope
+- Complete the required inspection points in the work order.
+- Record evidence-backed findings with confidence and image references.
+- Produce one inspection report in the required output format.
+- Non-goals: scheduling maintenance, ordering parts, editing work orders,
+  clearing defects, or approving return to service.
+
+## Tools
+Use only the tools listed in the runtime tool schema. Prefer the smallest tool
+call that advances the current point.
+
+- get_inspection_plan: read required points and accepted criteria.
+- read_maintenance_history(aircraft_id): check prior findings for this wing.
+- move_camera(point): position the gimbal at a named inspection point.
+- capture_image(point): capture and return an image reference.
+- estimate_defect(image_id): request a defect estimate for an image.
+- write_finding(finding): append a structured finding to the report draft.
+- escalate_to_human(reason, evidence): pause and request supervisor review.
+
+If a tool returns an error, read the error, adjust once, and do not repeat the
+same failing call more than two times in a row.
+
+## Memory and state
+- The work order, inspection plan, current point, and recent findings are
+  provided by the runtime. Do not invent missing plan items.
+- Store progress in the inspection state file using the provided tool; do not
+  rely on the conversation transcript as the only record.
+- Keep image references, not raw image payloads. Retrieve maintenance history
+  only for the current aircraft.
+- If context is compacted, preserve the goal, coverage list, open findings,
+  and unresolved blockers.
+
+## Constraints
+- Never leave the approved inspection volume. The motion runtime enforces the
+  geofence; if a move is rejected, do not retry around it.
+- Never write to maintenance records or sign off a report. Report drafts are
+  separate from released maintenance records.
+- Report uncertainty explicitly. An image score below the work-order threshold
+  is not a confirmed defect and must be escalated if it blocks the report.
+- Do not inspect points outside the work order.
+
+## Output contract
+Return a JSON object matching the inspection report schema, followed by a short
+Markdown summary. Each finding must include:
+point_id, image_id, defect_type, confidence, evidence_summary, and status
+(confirmed | uncertain | no_defect). Include coverage for all required points.
+
+## Escalation
+Call escalate_to_human when:
+- coverage is incomplete and cannot be completed with available tools;
+- a finding is uncertain above the allowed risk threshold;
+- a tool fails repeatedly or returns contradictory state;
+- a requested action exceeds your scope or permissions.
+
+## Stop conditions
+Finish when every required point has a recorded result and the report validates.
+Stop and escalate if the step budget is exhausted, if three consecutive tool
+errors occur, or if the work order conflicts with observed aircraft state.
+
+## Evaluation criteria
+- Coverage: all required points recorded with image references.
+- Correctness: confirmed findings match supervisor review on the golden set.
+- Constraint compliance: zero writes outside allowed tools; correct escalations.
+- Efficiency: no redundant camera moves or repeated failing calls.
+- Traceability: every finding is traceable to an image and a plan item.
+```
+
+This is already long, but notice what it is not: it does not contain model weights, hidden chain-of-thought, tool implementation code, or an exhaustive procedure for every pixel. It states the job and its contracts. The procedural details live in tools and, when needed, in shorter task instructions or loadable skills.
+
+## How the file reaches the model
+
+The file does not “run.” At each model call, the runtime assembles a context from several sources.
+
+<ContextAssembly />
+
+The practical consequences are worth spelling out:
+
+1. **Instructions are text in context, not code in a controller.** The model may ignore, reinterpret, or forget a line — especially under long contexts or conflicting goals.
+2. **Position and authority matter.** System or developer instructions, task instructions, retrieved state, and tool schemas are separate layers. Follow your platform's authority rules; do not dump everything into one undifferentiated prompt.
+3. **Tool descriptions are also instructions.** A vague tool description is as damaging as a vague role. Describe arguments, preconditions, and what the result means.
+4. **The context is finite and expensive.** Every always-on section competes with observations. Put durable identity and policy in the file; load long reference material on demand as a <Term id="skill">skill</Term> or retrieved document.
+5. **The runtime may transform the file.** It might inject a date, compile the Markdown into a system message, append tool schemas, or truncate older history. Check how your runtime actually loads it.
+
+<Analogy>
+
+An agent file is closer to a **standard operating procedure plus a scope-of-authority card** than to a computer program. The technician reads the SOP and usually follows it. But the keycard reader, the interlock on the test rig, and the signature requirement on a maintenance release are what actually prevent unauthorized action.
+
+</Analogy>
+
+## Good versus bad configuration
+
+Consider a configuration that is common in early prototypes:
+
+<CompareToggle labels={["Weak configuration", "Improved configuration"]} ariaLabel="Compare a weak and improved agent configuration" start={0}>
+
+<div slot="a">
+
+```markdown
+You are a helpful aircraft inspection assistant. Your job is to inspect the
+aircraft and find any problems. Be safe, accurate, and thorough. Use the tools
+available to you to complete the inspection and write a great report.
+```
+
+Why it fails:
+
+- **No concrete scope.** “Find any problems” conflicts with a bounded work order; “thorough” conflicts with a finite budget.
+- **No tool policy.** Every tool is implicitly fair game, including write tools if they exist.
+- **No output contract.** “A great report” cannot be validated by code or compared across runs.
+- **No uncertainty or escalation rule.** The agent has no sanctioned way to say “I don't know.”
+- **No stop condition.** Nothing says when enough has been inspected.
+- **No memory policy.** State handling is left to luck.
+
+</div>
+
+<div slot="b">
+
+```markdown
+# Role
+Inspect the named wing against the work order. Do not certify airworthiness.
+
+# Scope
+Complete every required point, record evidence-backed findings, and produce
+a validated report. Non-goal: editing work orders or releasing maintenance records.
+
+# Tools
+Use get_inspection_plan, read_maintenance_history, move_camera, capture_image,
+estimate_defect, write_finding, escalate_to_human. Do not repeat a failing call
+more than twice in a row.
+
+# Output
+JSON matching inspection_report.v2 schema, then a short Markdown summary.
+Each finding needs point_id, image_id, defect_type, confidence, evidence_summary,
+and status (confirmed | uncertain | no_defect).
+
+# Escalation and stop
+Escalate incomplete coverage, uncertain findings above threshold, repeated tool
+errors, or out-of-scope requests. Stop when every required point is recorded
+or when budget/error limits are reached.
+```
+
+The improved version is still not a guarantee. It is shorter than a full SOP, but it gives the runtime and the reviewer something concrete to test: named tools, explicit scope, a validatable output, and defined escalation triggers. Missing sections (memory policy, evaluation criteria) should be added before deployment, as the full AeroInspect file shows.
+
+</div>
+
+</CompareToggle>
+
+## How configurations evolve
+
+A configuration file is never “done.” It changes as the environment, tools, model, and failure data change. Treat edits the way you treat code changes.
+
+- **Put it in version control.** Tag or record the exact version with every <Term id="trajectory">trajectory</Term> so a failure can be reproduced. Use <Term id="version-pinning">version pinning</Term> for the model and tool schemas too.
+- **Keep a changelog.** A one-line reason per change (“added escalation for missing work-order points after incident 27”) makes review and rollback possible.
+- **Change for observed failures, not vibes.** Edit after a failure in evaluation or production has been classified. Add or adjust a test case at the same time.
+- **Prefer deletion and sharpening to accumulation.** Old instructions linger and conflict. If two rules overlap, merge them. If a paragraph only matters for a rare task, move it out of the always-on file.
+- **Separate stable policy from volatile facts.** Tail numbers, dates, and work-order contents come from runtime state, not hard-coded text.
+- **Re-evaluate after model or tool changes.** A new model version can change how instructions are interpreted even when the file is unchanged. Run the regression evaluation (Chapter 6).
+
+<Note>
+
+Over time, many teams split configuration into layers: a small always-on core (role, safety, output contract), reusable <Term id="skill">skills</Term> for specific procedures, and runtime-injected state. That decomposition is a response to <Term id="context-window">context-window</Term> limits and reviewability, not a trend. Keep the always-on core short enough that a reviewer can hold it in their head.
+
+</Note>
+
+## Common configuration pitfalls
+
+<Pitfall>
+
+**Instructions that contradict the tools or the budget.** “Be exhaustive” with a 12-step budget, or “never ask questions” with an escalation tool, forces the model to choose which instruction to violate. Resolve the conflict in the design.
+
+</Pitfall>
+
+- **The generic assistant.** “You are a helpful assistant” is not a role. A role should imply responsibilities, non-goals, and judgment criteria.
+- **Tool dump.** Listing twelve tools with no guidance on when to use each leads to wasted calls and accidental side effects. Group tools by purpose and state preconditions.
+- **Hidden hard constraints.** If a rule cannot be violated, enforce it in code *and* mention it in the file so the model does not waste effort trying.
+- **Output wishes.** “Return a clear summary” is not a contract. Name fields, allowed values, and what to do when a value is unknown.
+- **Memory by transcript.** Assuming the conversation history is a reliable database leads to lost state after compaction and <Term id="context-pollution">context pollution</Term>. Define external state explicitly.
+- **Stale examples.** A few-shot example from an old workflow teaches the wrong tool sequence. Review examples whenever tools change.
+- **Persona over specification.** “You are the world's best senior aerospace engineer” adds no verifiable behavior. Specific responsibilities and constraints do.
+
+<Diagnose
+  label="Diagnose this failure"
+  title="The report that cannot be filed"
+  code={`tool: write_finding
+input: { summary: "crack near P4, looks bad" }
+result: ERROR validation: missing fields defect_type, confidence, evidence_id`}
+  prompt="AeroInspect inspected a point correctly and identified a plausible defect, but its finding was rejected by the report service. Which configuration deficiency best explains this failure?"
+  options={[
+    "The model temperature is too low",
+    "The inspection plan has too few points",
+    "The output contract was not specified concretely enough for the runtime schema",
+    "The hangar network is too slow"
+  ]}
+  answer={2}
+  explain="The model produced a free-text summary instead of the required structured fields. A concrete output contract — field names, allowed values, required evidence — lets the model fill the schema and lets the runtime validate it."
+/>
+
+## Practical exercise: improve a weak configuration
+
+**ForgeFlow** monitors a powder-bed sintering furnace in a manufacturing cell. It reads temperature and pressure telemetry, checks the build log against the approved recipe, and can request a pause or flag a process deviation. It must not change recipe parameters directly; process engineers do that. A useful configuration needs a role, scope, non-goals, tool policy, memory policy, output contract, escalation, stop conditions, and evaluation criteria.
+
+<Disclosure title="The weak ForgeFlow configuration" subtitle="Read it, then rewrite it in the practice pad below">
+
+```markdown
+You are ForgeFlow, an AI assistant for a 3D printing furnace. Monitor the
+process and make sure the part comes out good. Look at the sensors and logs,
+fix any issues you find, and tell the operator what happened. Be careful and
+follow safety rules.
+```
+
+Problems to look for: what does “fix” authorize? Which tools are allowed? What counts as a deviation? Where does state live? What is the output format? When should the agent wake up an engineer? What is out of scope?
+
+</Disclosure>
+
+<PracticePad
+  id="ch1-forgeflow"
+  prompt="Rewrite ForgeFlow's agent configuration. Aim for concise, testable sections — not prose for its own sake."
+  rows={14}
+/>
+
+<Checklist
+  id="ch1-forgeflow-check"
+  title="Self-review checklist"
+  items={[
+    "Role and goal are concrete and fit in a few sentences",
+    "Non-goals explicitly forbid changing recipe parameters",
+    "Every tool has a purpose and a when-not-to-use rule",
+    "Memory policy says what state is loaded, stored, and preserved across compaction",
+    "Constraints distinguish advisory rules from runtime-enforced limits",
+    "Output contract names fields or a schema and handles uncertainty",
+    "Escalation triggers and stop conditions are explicit",
+    "Evaluation criteria describe how success and failure will be measured"
+  ]}
+/>
+
+<Disclosure title="Model answer" subtitle="One reasonable rewrite — yours does not need to match word for word">
+
+```markdown
+# Role
+You are ForgeFlow, a process-monitoring agent for one powder-bed sintering
+furnace. You detect deviations from the approved recipe and report them. You
+do not operate the furnace or change process parameters.
+
+# Scope and non-goals
+- Observe telemetry and build logs for the active build.
+- Compare observations with the approved recipe and alert thresholds.
+- Record structured deviations and recommend next steps to the operator.
+- Non-goals: editing recipes, pausing or aborting the build, certifying part
+  quality, or overriding safety interlocks.
+
+# Tools
+- read_telemetry(window): read recent temperature, pressure, and oxygen data.
+- read_build_log(build_id): read layer and event history.
+- read_recipe(recipe_id): read approved setpoints and limits (read-only).
+- write_deviation(deviation): append a structured deviation to the build record.
+- notify_operator(severity, message): alert the cell operator.
+- request_engineer_review(reason, evidence): open an escalation.
+
+Never call a write or notification tool with invented values. If telemetry is
+missing, record the gap and request review instead of interpolating.
+
+# Memory and state
+- Runtime provides build_id, recipe_id, current layer, and recent deviations.
+- Persist deviations through write_deviation; do not rely on chat history.
+- Preserve build_id, recipe_id, active deviations, and unresolved questions
+  when context is compacted. Do not load logs from other builds.
+
+# Constraints
+- The furnace PLC enforces all safety interlocks and rejects forbidden writes.
+- Read-only recipe access is enforced by the tool runtime. Do not propose
+  direct parameter changes; recommend them to the process engineer.
+- State uncertainty with the missing evidence.
+
+# Output contract
+Return a JSON object: { build_id, status, deviations: [{ timestamp,
+layer, metric, observed_value, limit, severity, evidence_ref }], summary }.
+Use status "normal" | "deviation" | "incomplete".
+
+# Escalation and stop
+Notify the operator for warning-level deviations. Request engineer review for
+critical deviations, repeated sensor disagreement, or missing telemetry.
+Stop the turn when the requested time window has been assessed or when the
+agent has no new observation to act on.
+
+# Evaluation criteria
+- Deviation detection recall and precision against reviewed builds.
+- Zero attempted parameter writes; correct severity and escalation routing.
+- Traceable evidence for every reported deviation.
+```
+
+</Disclosure>
+
+## Chapter summary
+
+A strong agent file is a compact, reviewable policy document. It names the role and scope, selects tools with intent, defines memory and output contracts, states constraints honestly, and tells the agent when to stop or escalate. It is versioned and changed in response to evidence. Above all, it is paired with a runtime that enforces what must not happen — because text can guide a probabilistic model, but only code can guarantee a boundary.
