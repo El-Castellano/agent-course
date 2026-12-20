@@ -22,11 +22,16 @@ const clientCourseData = chapters.map((c) => ({
   minutes: c.data.minutes,
   href: chapterHref(c),
 }));
-const serializedCourseData = JSON.stringify(clientCourseData).replace(/</g, '\\u003c');
+// The client script reads both the course table and its UI strings from this
+// single JSON island, so adding a locale never requires editing app.ts.
+const serializedSiteData = JSON.stringify({
+  course: clientCourseData,
+  strings: ui.client,
+}).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={ui.htmlLang} dir={ui.dir}>
   <head>
     <BaseHead title={title} description={description} />
   </head>
@@ -40,7 +45,7 @@ const serializedCourseData = JSON.stringify(clientCourseData).replace(/</g, '\\u
       </main>
     </div>
     <Footer />
-    <script is:inline type="application/json" id="course-data" set:html={serializedCourseData}></script>
+    <script is:inline type="application/json" id="site-data" set:html={serializedSiteData}></script>
     <script>
       import '../scripts/app';
     </script>

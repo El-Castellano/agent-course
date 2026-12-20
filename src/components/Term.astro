@@ -1,12 +1,12 @@
 ---
-import glossary from '../content/glossary/en.json';
+import { findTerm } from '../lib/glossary';
 
 interface Props {
   id: string;
 }
 
 const { id } = Astro.props;
-const entry = glossary.find((item) => item.id === id);
+const entry = findTerm(id);
 const hasLabel = Astro.slots.has('default');
 ---
 

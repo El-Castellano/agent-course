@@ -13,12 +13,12 @@ const chapters = await getChapters();
     <h1>{ui.progressTitle}</h1>
     <p class="chapter-summary">{ui.progressIntro}</p>
 
-    <section class="progress-card" aria-label="Course completion">
+    <section class="progress-card" aria-label={ui.courseCompletionAria}>
       <div class="progress-card-top">
         <div>
           <p class="progress-big" data-progress-pct-big>0%</p>
           <p class="progress-count-line">
-            <span data-progress-count>0 / {chapters.length}</span> chapters complete
+            <span data-progress-count>0 / {chapters.length}</span> {ui.chaptersComplete}
           </p>
         </div>
         <div class="progress-actions">
@@ -36,7 +36,7 @@ const chapters = await getChapters();
       <div class="progress-track wide" aria-hidden="true">
         <div class="progress-fill" data-progress-fill style="width: 0%"></div>
       </div>
-      <p class="progress-next" data-progress-next>{ui.progressNextLabel}: Chapter 0</p>
+      <p class="progress-next" data-progress-next>{ui.client.upNextDefault}</p>
     </section>
 
     <ol class="progress-list">
@@ -49,9 +49,9 @@ const chapters = await getChapters();
                 <span class="progress-row-title">
                   {chapter.data.num === 0
                     ? chapter.data.title
-                    : `Chapter ${chapter.data.num}: ${chapter.data.title}`}
+                    : `${ui.chapter} ${chapter.data.num}: ${chapter.data.title}`}
                 </span>
-                <span class="progress-row-meta">{chapter.data.minutes} min</span>
+                <span class="progress-row-meta">{chapter.data.minutes} {ui.minutes}</span>
               </span>
               <span
                 class="progress-status"

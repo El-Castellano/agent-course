@@ -4,6 +4,8 @@
  * comparison toggles, glossary search, and local practice notes.
  */
 
+import type { ClientStrings } from '../i18n/en';
+
 const PROGRESS_KEY = 'agentic-ai-arch-progress-v1';
 const THEME_KEY = 'agentic-ai-arch-theme';
 const PRACTICE_PREFIX = 'agentic-ai-arch-practice-';
@@ -17,18 +19,54 @@ interface CourseItem {
   href: string;
 }
 
-function readCourseData(): CourseItem[] {
-  const el = document.getElementById('course-data');
-  if (!el?.textContent) return [];
+/**
+ * English fallback strings, used only if the #site-data JSON island is
+ * missing. Normal pages embed the active locale's strings from src/i18n.
+ */
+const FALLBACK_STRINGS: ClientStrings = {
+  themeToDark: 'Switch to dark theme',
+  themeToLight: 'Switch to light theme',
+  openMenu: 'Open navigation',
+  closeMenu: 'Close navigation',
+  nextPrefix: 'Next',
+  upNextPrefix: 'Up next',
+  allDone: 'Course complete — review any chapter or reset your progress.',
+  startHere: 'Start with Chapter 0.',
+  continuePrefix: 'Continue',
+  reviewFromBeginning: 'Review from the beginning',
+  complete: 'Complete',
+  notYetComplete: 'Not yet complete',
+  savedLocally: 'Saved locally in this browser.',
+  saveUnavailable: 'Local saving is unavailable in this browser.',
+  cleared: 'Cleared.',
+  copy: 'Copy',
+  copied: 'Copied',
+  copyFailed: 'Copy failed',
+  chapterZero: 'Chapter 0',
+  upNextDefault: 'Up next: Chapter 0',
+  resetConfirm: 'Reset all saved progress on this device?',
+};
+
+function readSiteData(): { course: CourseItem[]; strings: ClientStrings } {
+  const el = document.getElementById('site-data');
+  if (!el?.textContent) return { course: [], strings: FALLBACK_STRINGS };
   try {
-    const parsed = JSON.parse(el.textContent);
-    return Array.isArray(parsed) ? (parsed as CourseItem[]) : [];
+    const parsed = JSON.parse(el.textContent) as { course?: unknown; strings?: unknown };
+    return {
+      course: Array.isArray(parsed.course) ? (parsed.course as CourseItem[]) : [],
+      strings: {
+        ...FALLBACK_STRINGS,
+        ...(parsed.strings && typeof parsed.strings === 'object' ? parsed.strings : {}),
+      },
+    };
   } catch {
-    return [];
+    return { course: [], strings: FALLBACK_STRINGS };
   }
 }
 
-const courseData = readCourseData();
+const siteData = readSiteData();
+const courseData = siteData.course;
+const t = siteData.strings;
 
 /* ---------- Progress storage ---------- */
 
@@ -96,8 +134,8 @@ function updateProgressUI(): void {
       const status = row.querySelector<HTMLElement>('[data-progress-status]');
       if (status) {
         status.textContent = isDone
-          ? status.dataset.doneLabel || 'Complete'
-          : status.dataset.todoLabel || 'Not yet complete';
+          ? status.dataset.doneLabel || t.complete
+          : status.dataset.todoLabel || t.notYetComplete;
       }
     });
   }
@@ -105,24 +143,23 @@ function updateProgressUI(): void {
   const next = courseData.find((c) => !done.has(c.slug));
   document.querySelectorAll<HTMLElement>('[data-progress-next]').forEach((el) => {
     if (completedCount === total && total > 0) {
-      el.textContent = 'Course complete — review any chapter or reset your progress.';
+      el.textContent = t.allDone;
     } else if (next) {
-      el.textContent =
-        el.closest('.sidebar-progress') || !el.classList.contains('progress-next')
-          ? `Next: ${next.title} (${next.minutes} min)`
-          : `Up next: ${next.title} (${next.minutes} min)`;
+      const sideStyle = Boolean(el.closest('.sidebar-progress')) || !el.classList.contains('progress-next');
+      const prefix = sideStyle ? t.nextPrefix : t.upNextPrefix;
+      el.textContent = `${prefix}: ${next.title} (${next.minutes} min)`;
     } else {
-      el.textContent = 'Start with Chapter 0.';
+      el.textContent = t.startHere;
     }
   });
 
   document.querySelectorAll<HTMLAnchorElement>('[data-continue-link]').forEach((link) => {
     if (!next) {
       link.href = courseData[0]?.href || '/';
-      link.textContent = 'Review from the beginning';
+      link.textContent = t.reviewFromBeginning;
     } else {
       link.href = next.href;
-      link.textContent = `Continue: ${next.title}`;
+      link.textContent = `${t.continuePrefix}: ${next.title}`;
     }
   });
 }
@@ -144,7 +181,7 @@ function initTheme(): void {
     buttons.forEach((btn) => {
       const icon = btn.querySelector<HTMLElement>('[data-theme-icon]');
       if (icon) icon.textContent = dark ? '☀' : '☾';
-      const label = dark ? 'Switch to light theme' : 'Switch to dark theme';
+      const label = dark ? t.themeToLight : t.themeToDark;
       btn.setAttribute('aria-label', label);
       btn.title = label;
     });
@@ -166,7 +203,7 @@ function initMenu(): void {
   const setOpen = (open: boolean) => {
     sidebar.classList.toggle('open', open);
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    toggle.setAttribute('aria-label', open ? t.closeMenu : t.openMenu);
     if (scrim) scrim.hidden = !open;
   };
 
@@ -335,7 +372,10 @@ function initCompares(): void {
       tab.addEventListener('keydown', (event) => {
         if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
         event.preventDefault();
-        const delta = event.key === 'ArrowRight' ? 1 : -1;
+        // In right-to-left layouts the visual direction of the arrow keys flips.
+        const rtl = document.documentElement.dir === 'rtl';
+        const forward = rtl ? event.key === 'ArrowLeft' : event.key === 'ArrowRight';
+        const delta = forward ? 1 : -1;
         activate((i + delta + tabs.length) % tabs.length, true);
       });
     });
@@ -367,13 +407,13 @@ function initPracticePads(): void {
     input.addEventListener('input', () => {
       try {
         localStorage.setItem(key, input.value);
-        if (status) status.textContent = 'Saved locally in this browser.';
+        if (status) status.textContent = t.savedLocally;
       } catch {
-        if (status) status.textContent = 'Local saving is unavailable in this browser.';
+        if (status) status.textContent = t.saveUnavailable;
       }
       window.clearTimeout(saveTimer);
       saveTimer = window.setTimeout(() => {
-        if (status) status.textContent = 'Saved locally in this browser.';
+        if (status) status.textContent = t.savedLocally;
       }, 250);
     });
 
@@ -385,7 +425,7 @@ function initPracticePads(): void {
         /* ignore */
       }
       input.focus();
-      if (status) status.textContent = 'Cleared.';
+      if (status) status.textContent = t.cleared;
     });
   });
 }
@@ -435,7 +475,7 @@ function initGlossary(): void {
   );
   const count = document.querySelector<HTMLElement>('[data-glossary-count]');
   const empty = document.querySelector<HTMLElement>('[data-glossary-empty]');
-  let activeCategory = 'All';
+  let activeCategory = '__all__';
 
   const apply = () => {
     const query = search.value.trim().toLowerCase();
@@ -444,7 +484,7 @@ function initGlossary(): void {
       const text = (entry.textContent || '').toLowerCase();
       const cat = entry.dataset.category || '';
       const matchesQuery = !query || text.includes(query);
-      const matchesCategory = activeCategory === 'All' || cat === activeCategory;
+      const matchesCategory = activeCategory === '__all__' || cat === activeCategory;
       const show = matchesQuery && matchesCategory;
       entry.hidden = !show;
       if (show) visible += 1;
@@ -456,7 +496,7 @@ function initGlossary(): void {
   search.addEventListener('input', apply);
   categoryButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      activeCategory = btn.dataset.glossaryCategory || 'All';
+      activeCategory = btn.dataset.glossaryCategory || '__all__';
       categoryButtons.forEach((other) => {
         other.setAttribute('aria-pressed', other === btn ? 'true' : 'false');
       });
@@ -472,7 +512,7 @@ function initProgressPage(): void {
   const reset = document.querySelector<HTMLButtonElement>('[data-reset-progress]');
   if (!reset) return;
   reset.addEventListener('click', () => {
-    const message = reset.dataset.confirm || 'Reset all saved progress on this device?';
+    const message = reset.dataset.confirm || t.resetConfirm;
     if (!window.confirm(message)) return;
     try {
       localStorage.removeItem(PROGRESS_KEY);
@@ -503,15 +543,15 @@ function initProseEnhancements(): void {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'copy-btn';
-    button.textContent = 'Copy';
+    button.textContent = t.copy;
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(text);
-        button.textContent = 'Copied';
-        window.setTimeout(() => (button.textContent = 'Copy'), 1600);
+        button.textContent = t.copied;
+        window.setTimeout(() => (button.textContent = t.copy), 1600);
       } catch {
-        button.textContent = 'Copy failed';
-        window.setTimeout(() => (button.textContent = 'Copy'), 1600);
+        button.textContent = t.copyFailed;
+        window.setTimeout(() => (button.textContent = t.copy), 1600);
       }
     });
     pre.appendChild(button);

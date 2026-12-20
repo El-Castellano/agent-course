@@ -73,7 +73,7 @@ const kicker =
 
   <CheckUnderstanding chapterId={data.slug} questions={data.quiz} />
 
-  <nav class="chapter-nav" aria-label="Chapter navigation">
+  <nav class="chapter-nav" aria-label={ui.chapterNavAria}>
     {
       prev ? (
         <a class="btn ghost" href={chapterHref(prev)}>

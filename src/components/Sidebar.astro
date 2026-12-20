@@ -84,12 +84,12 @@ const rest = chapters.filter((c) => c.data.num !== 0);
 
   <div class="sidebar-progress">
     <div class="sidebar-progress-head">
-      <span>Course progress</span>
+      <span>{ui.courseProgress}</span>
       <span data-progress-count>0 / {chapters.length}</span>
     </div>
     <div class="progress-track wide">
       <div class="progress-fill" data-progress-fill style="width: 0%"></div>
     </div>
-    <p class="sidebar-progress-note" data-progress-next>Start with Chapter 0.</p>
+    <p class="sidebar-progress-note" data-progress-next>{ui.client.startHere}</p>
   </div>
 </nav>

@@ -1,15 +1,23 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { ui } from '../i18n';
-import glossary from '../content/glossary/en.json';
+import { getGlossary } from '../lib/glossary';
 
-const categories = ['All', ...Array.from(new Set(glossary.map((entry) => entry.category)))];
+const glossary = getGlossary();
+// "__all__" is a locale-independent value; only the visible label is translated.
+const categories = [
+  { value: '__all__', label: ui.glossaryAll },
+  ...Array.from(new Set(glossary.map((entry) => entry.category))).map((category) => ({
+    value: category,
+    label: category,
+  })),
+];
 const sorted = [...glossary].sort((a, b) => a.term.localeCompare(b.term));
 ---
 
 <BaseLayout title={`${ui.glossaryTitle} — ${ui.courseTitle}`} description={ui.glossaryIntro} active="glossary">
   <article class="page">
-    <p class="chapter-kicker">Reference</p>
+    <p class="chapter-kicker">{ui.reference}</p>
     <h1>{ui.glossaryTitle}</h1>
     <p class="chapter-summary">{ui.glossaryIntro}</p>
 
@@ -23,16 +31,16 @@ const sorted = [...glossary].sort((a, b) => a.term.localeCompare(b.term));
         data-glossary-search
         autocomplete="off"
       />
-      <div class="glossary-cats" role="group" aria-label="Filter by category">
+      <div class="glossary-cats" role="group" aria-label={ui.filterByCategory}>
         {
           categories.map((category, index) => (
             <button
               type="button"
               class="chip-btn"
-              data-glossary-category={category}
+              data-glossary-category={category.value}
               aria-pressed={index === 0 ? 'true' : 'false'}
             >
-              {category}
+              {category.label}
             </button>
           ))
         }
@@ -54,7 +62,7 @@ const sorted = [...glossary].sort((a, b) => a.term.localeCompare(b.term));
               {entry.definition}
               {entry.related && entry.related.length > 0 && (
                 <span class="glossary-related">
-                  Related:{' '}
+                  {ui.related}:{' '}
                   {entry.related.map((rel, index) => {
                     const target = glossary.find((g) => g.id === rel);
                     if (!target) return null;

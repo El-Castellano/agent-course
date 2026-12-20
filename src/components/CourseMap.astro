@@ -10,9 +10,11 @@ const totalMinutes = chapters.reduce((sum, c) => sum + c.data.minutes, 0);
   <div class="course-map-head">
     <div>
       <p class="course-map-kicker">{ui.courseMapTitle}</p>
-      <h2 id="course-map-title">From concept to working architecture</h2>
+      <h2 id="course-map-title">{ui.courseMapHeadline}</h2>
     </div>
-    <p class="course-map-meta">{chapters.length} stops · {totalMinutes} min</p>
+    <p class="course-map-meta" aria-label={ui.courseMapTotalLabel}>
+      {chapters.length} {ui.courseMapStops} · {totalMinutes} {ui.minutes}
+    </p>
   </div>
   <p class="course-map-intro">{ui.courseMapIntro}</p>
   <ol class="course-map-list">
@@ -26,7 +28,7 @@ const totalMinutes = chapters.reduce((sum, c) => sum + c.data.minutes, 0);
           >
             <span class="map-top">
               <span class="map-num">{chapter.data.num}</span>
-              <span class="map-min">{chapter.data.minutes} min</span>
+              <span class="map-min">{chapter.data.minutes} {ui.minutes}</span>
               <span class="map-done" data-map-done={chapter.data.slug} aria-hidden="true">
                 ✓
               </span>

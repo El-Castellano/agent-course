@@ -1,11 +1,13 @@
 ---
+import { ui } from '../i18n';
+
 interface Props {
   id: string;
   items: string[];
   title?: string;
 }
 
-const { id, items, title = 'Self-check' } = Astro.props;
+const { id, items, title = ui.selfCheck } = Astro.props;
 ---
 
 <div class="checklist-box" data-checklist data-checklist-id={id}>
@@ -23,6 +25,6 @@ const { id, items, title = 'Self-check' } = Astro.props;
     }
   </ul>
   <p class="checklist-note" data-checklist-note>
-    Tick items as you verify them. Ticks are stored in this browser.
+    {ui.checklistNote}
   </p>
 </div>
