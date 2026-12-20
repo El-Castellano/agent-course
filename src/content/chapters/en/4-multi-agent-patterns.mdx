@@ -1,0 +1,211 @@
+---
+num: 4
+slug: multi-agent-patterns
+minutes: 20
+title: "Multi-Agent and Hierarchical Patterns"
+shortTitle: "Multi-Agent Patterns"
+summary: "Know when one agent is enough, what an orchestrator with specialists buys you, and how shared state and handoffs prevent coordination failures."
+objectives:
+  - Decide when a single agent is sufficient and when a multi-agent design is justified.
+  - Describe orchestrator–specialist and hierarchical structures, and contrast them with peer patterns.
+  - Design explicit shared state and handoff contracts between agents.
+  - Recognise common multi-agent failure modes such as runaway delegation and ping-pong review.
+quiz:
+  - id: q1
+    prompt: "A single agent with ten tools is producing confused tool choices and accidental writes. Which multi-agent change most directly addresses the root cause?"
+    options:
+      - "Give the single agent a longer system prompt describing every tool in more detail"
+      - "Replace the agent with an open-ended peer debate among five copies"
+      - "Split into an orchestrator plus specialists with narrower toolsets and least-privilege permissions"
+      - "Raise the step budget so the agent has more chances to recover"
+    answer: 2
+    explain: "The problem is tool and responsibility overload. Specialists with narrow scopes and permissions isolate context and reduce accidental tool use; the orchestrator coordinates the goal and aggregates structured results."
+  - id: q2
+    label: "Applied scenario"
+    prompt: "Two review agents exchange critiques of a simulation report for twelve rounds without converging. What design element is most clearly missing?"
+    options:
+      - "A larger shared chat transcript between the agents"
+      - "A decision authority, acceptance criteria, and an iteration cap"
+      - "A third peer agent to break the tie"
+      - "A longer context window for both agents"
+    answer: 1
+    explain: "Peer review needs an owner who can accept or reject the result, explicit criteria for when the work is done, and a hard round limit that escalates unresolved disagreement. Without those, debate becomes an expensive loop."
+---
+
+Multi-agent designs are often presented as the next step up from a single agent: one agent is good, five agents talking to each other must be better. In practice, adding agents is adding **organisational overhead** to a system of probabilistic workers. It can buy real benefits — context isolation, least privilege, parallel exploration, independent review — but it also adds coordination failures, latency, cost, and attribution problems.
+
+The default should be a single agent with good configuration, clear tools, and explicit state. Reach for multiple agents only when you can name the specific limitation being solved.
+
+## When one agent is not enough
+
+| Reason | What it looks like | Why splitting helps |
+| --- | --- | --- |
+| Tool and instruction overload | The agent has fifteen tools and frequently picks the wrong one | Specialists have small, focused toolsets and instructions |
+| Conflicting roles | One agent is asked to be both a fast drafter and a strict independent auditor | Separate agents with separate criteria and no shared draft bias |
+| Context isolation | Long raw logs from one subsystem pollute another subsystem's decisions | Each specialist sees only its own relevant context and passes summaries |
+| Least privilege | One general agent holds read and write permissions for everything | Each specialist receives only the permissions needed for its role |
+| Parallel independent work | Several independent points, simulations, or documents can be processed concurrently | Specialists can run in parallel under an orchestrator |
+| Different tools or models | A vision step and a solver-log step need different capabilities or cost profiles | Each specialist can use the appropriate model and tools |
+| Clear organisational boundary | Different teams own different subsystems or approval steps | Explicit handoffs mirror responsibility |
+
+<Note>
+
+“The task is complex” is not by itself a reason for multiple agents. A complex task handled by one agent with a clear plan, a good memory policy, and a handful of well-designed tools is often cheaper, easier to trace, and easier to evaluate. Complexity justifies structure only when the structure removes a demonstrated failure.
+
+</Note>
+
+## Orchestrator plus specialists
+
+The most common useful pattern is an <Term id="orchestrator">orchestrator</Term> that owns the overall goal and delegates bounded pieces to <Term id="specialist-agent">specialist agents</Term>.
+
+The orchestrator should stay small and decisive. Its job is to:
+
+1. Own the goal, scope, and acceptance criteria.
+2. Decompose work into tasks that fit a specialist's remit.
+3. Provide each specialist only the context and permissions it needs.
+4. Read structured results and update shared state.
+5. Handle failures, retries, and <Term id="escalation">escalation</Term> within budgets.
+6. Aggregate results into the final deliverable.
+
+A specialist should have a narrow role, a small toolset, a clear output schema, and its own stop conditions. It should not need to know the whole mission; it needs to know its assigned task and how to return evidence.
+
+For example, **SimPilot** is a simulation orchestration agent that prepares and runs structural simulations. A single agent trying to manage CAD meshing, solver execution, log triage, and verification in one context would be overloaded. A reasonable decomposition is:
+
+| Role | Responsibility | Tools | Returns |
+| --- | --- | --- | --- |
+| Orchestrator | Own the simulation request, plan, budgets, and final report | Read manifest, assign tasks, request human review | Final status and report |
+| Mesh specialist | Validate geometry and mesh quality for the study | Mesh inspector, geometry reader, mesh report writer | Mesh verdict + artifact ids |
+| Solver specialist | Submit and monitor the solver job | Job submit, status reader, log reader | Run status, key residuals, failure codes |
+| Results reviewer | Check convergence and plausibility against requirements | Result reader, verification checklist | Pass/fail with evidence and open issues |
+| Safety reviewer (human) | Approve any run that exceeds limits or looks physically implausible | Review queue | Approval or rejection with reason |
+
+The orchestrator should not read every solver log line. It should receive compact, structured verdicts and fetch detail only when a specialist flags a problem.
+
+## Hierarchical versus peer patterns
+
+A <Term id="hierarchical-pattern">hierarchical pattern</Term> has clear ownership: a parent delegates to children and owns the final decision. A <Term id="peer-pattern">peer pattern</Term> lets agents of similar authority exchange work or critique each other.
+
+| Dimension | Hierarchical | Peer |
+| --- | --- | --- |
+| Ownership | One accountable controller | Shared or ambiguous unless a judge is added |
+| Traceability | Clear parent-child tree per task | Harder to see who decided what |
+| Latency and cost | Predictable; fan-out can be bounded | Grows quickly with rounds of exchange |
+| Failure modes | Orchestrator bottleneck, bad decomposition, delegated loop | Ping-pong, deadlock, groupthink, endless debate |
+| Good for | Decomposition, parallel specialist work, human escalation path | Independent critique, alternative generation, exploration of ambiguous options |
+| Bad for | Work that is actually one coherent task | Any setting without a decision authority and round cap |
+
+<Analogy>
+
+A hierarchical pattern is like a **chief engineer with subsystem leads**. The chief engineer owns the design review and signs off; specialists own their pieces and hand back evidence. A peer pattern is more like an open design workshop where every engineer critiques every idea. Workshops are useful for exploring options, but someone still has to decide and close the action items.
+
+</Analogy>
+
+If you use peers for critique, add a bounded protocol: a fixed number of rounds, explicit acceptance criteria, a designated judge or owner, and a stop condition that escalates unresolved disagreement. Do not let “agents discussing until consensus” be the control flow.
+
+<Diagnose
+  label="Diagnose this failure"
+  title="Review ping-pong"
+  code={`round 1: reviewer -> "not enough detail on uncertainty in findings"
+round 2: writer  -> "added a confidence paragraph"
+round 3: reviewer -> "wording could be clearer in section 2"
+round 4: writer  -> "rewrote section 2"
+...
+round 14: both still exchanging revisions; no report released`}
+  prompt="Two peer agents are reviewing an inspection report. Which design change most directly fixes the underlying problem?"
+  options={[
+    "Increase the token budget for both agents so they can finish",
+    "Add a third peer agent to vote on the wording",
+    "Give them a shared file to exchange more notes",
+    "Add a decision owner, explicit acceptance criteria, and a hard round cap that escalates unresolved issues"
+  ]}
+  answer={3}
+  explain="The loop has no stopping rule, no authority to accept the report, and no criteria that make revisiting section 2 unnecessary. Ownership, acceptance criteria, and a cap convert open-ended debate into a bounded review."
+/>
+
+## Shared state and communication
+
+Agents do not coordinate by “being in the same room.” They coordinate through explicit artifacts and messages. The design question is what they share, in what format, and who may write it.
+
+Prefer a typed, inspectable <Term id="shared-state">shared state</Term> — a task board, manifest, findings file, or database — over using a long free-form chat transcript as the only link. Free-form transcripts are verbose, hard to validate, and become another source of <Term id="context-pollution">context pollution</Term>.
+
+Good shared state has:
+
+- **A schema.** Fields with types, allowed statuses, and required evidence ids.
+- **One writer per field or artifact** where possible, or an explicit locking/versioning rule. Two agents silently overwriting `status` is a race condition.
+- **Compact summaries plus references.** The manifest holds verdicts and ids; detailed logs stay in their stores.
+- **Provenance.** Each result names the specialist, tool version, inputs, and artifact ids.
+- **Lifecycle rules.** What happens on timeout, failure, cancellation, or human rejection.
+
+A <Term id="handoff">handoff</Term> should be structured rather than “here is everything, good luck”:
+
+```markdown
+## Handoff: Mesh specialist -> Orchestrator
+task_id: sim-2026-0142
+status: blocked
+summary: Mesh quality fails at wing-root fillet (skewness 0.91 > 0.85 limit)
+evidence: mesh_report_08.pdf, metric_table.json
+attempts: 2 automatic remesh passes; curvature-based sizing tried
+open_question: relax fillet criteria (engineering approval required) or remesh manually?
+recommended_next: human_review
+```
+
+That message is useful to the orchestrator, useful to a human reviewer, and useful in the trace six months later. It is not a raw log dump.
+
+## SimPilot: a coordinated flow
+
+A complete SimPilot run might proceed like this:
+
+1. The orchestrator reads the simulation request and creates a `sim_manifest.json` with tasks, statuses, budgets, and required artifacts.
+2. It dispatches the mesh specialist with the geometry reference and target quality limits. The mesh specialist returns a compact verdict and artifact ids.
+3. If mesh passes, the orchestrator dispatches the solver specialist, which monitors the job with a timeout and returns residuals, convergence status, and failure codes — not the full log.
+4. The results reviewer checks the solver outputs against requirements and returns a pass/fail with issues.
+5. If any check fails within budget, the orchestrator decides whether to retry a specific step or escalate. It updates the manifest after each transition.
+6. The orchestrator assembles the final report from manifest records and reviewer verdicts. Any run above risk limits enters the human approval queue.
+
+The orchestrator never guesses whether a specialist succeeded; it reads the explicit status. Specialists never write to each other's sections of the manifest. A human can reconstruct the whole run from the manifest and the per-agent traces.
+
+## Multi-agent failure modes
+
+| Failure | Symptom | Mitigation |
+| --- | --- | --- |
+| Runaway delegation | Orchestrator spawns tasks it cannot bound or trace | Limit fan-out, task depth, and total budget in the controller |
+| Ambiguous ownership | Two agents both believe they own the final report | One owner per artifact; explicit write permissions |
+| Serialization loss | Each handoff compresses until the actual finding disappears | Fixed schemas with evidence ids; keep authoritative artifacts in shared state |
+| Orchestrator pollution | Orchestrator's context fills with specialist details | Orchestrator reads summaries; fetch details only on exception |
+| Ping-pong / deadlock | Agents keep handing the same task back and forth | Round caps, clear acceptance criteria, escalation to an owner |
+| Duplicated work | Specialists repeat the same investigation | Task board with explicit statuses and claimed tasks |
+| Premature consensus | Peer reviewers agree on a wrong result | Independent evidence checks, a grounded validator, or a separate critic with different access |
+| Cost explosion | Parallel specialists multiply model and tool spend | Per-task and total <Term id="cost-budget">cost budgets</Term> enforced by the controller |
+
+<KeyIdea>
+
+Multi-agent systems are **organisational design for probabilistic components**. Use them for context isolation, least privilege, parallelism, or independent verification — not for the appearance of sophistication. Keep an explicit orchestrator, typed shared state, structured handoffs, per-agent budgets, and a way to trace every decision.
+
+</KeyIdea>
+
+## When to choose which structure
+
+- **Single agent** when one role with a small toolset can do the job and state stays manageable. Add tools, memory policy, and a bounded loop first.
+- **Orchestrator + specialists** when distinct roles need different tools, permissions, contexts, or independent checks — especially in a predictable workflow like simulation setup or fleet inspection.
+- **Hierarchical** when ownership must be unambiguous and escalations need a clear path to a human or lead engineer.
+- **Peer pattern** only for bounded tasks where multiple independent perspectives help, with a designated judge, acceptance criteria, and a round limit.
+
+<Checklist
+  id="ch4-multiagent-check"
+  title="Before adding another agent, check"
+  items={[
+    "I can name the specific limitation (context, permissions, parallelism, independence) that one agent cannot solve",
+    "The orchestrator owns the goal and can trace every subtask to a budget and owner",
+    "Each specialist has a narrow toolset, clear output schema, and least-privilege access",
+    "Shared state has an explicit schema and write ownership",
+    "Handoffs are structured and include evidence ids and open questions",
+    "There are hard caps on delegation depth, rounds, and total cost",
+    "The evaluation harness can test the whole multi-agent flow, not just each agent alone"
+  ]}
+/>
+
+<Note>
+
+Multi-agent evaluation is harder than single-agent evaluation. When a task fails, you need enough tracing to tell whether the failure came from the orchestrator's decomposition, a specialist's execution, a lossy handoff, or the shared-state contract. Design the <Term id="trace">trace</Term> and <Term id="evaluation-harness">evaluation harness</Term> before scaling out.
+
+</Note>
