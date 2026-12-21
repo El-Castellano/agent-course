@@ -10,6 +10,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "test:content": "node scripts/check-content.mjs",
+    "test:content:fa": "node scripts/check-content.mjs fa",
     "smoke": "node scripts/check-dist.mjs",
     "verify": "npm run test:content && npm run build && npm run smoke"
   },

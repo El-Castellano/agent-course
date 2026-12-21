@@ -4,9 +4,12 @@
  *   npm run smoke
  *
  * Verifies that:
- *  - all expected routes were emitted (chapter 0, chapters 1..7, glossary, progress, 404)
+ *  - every expected route was emitted for every locale (chapter 0 at the
+ *    locale root, chapters 1..7 under chapters/<slug>/, glossary, progress)
+ *    plus the shared 404.html
  *  - every internal href/src resolves to a file inside dist/ under the configured base
- *  - the client JSON island and the bundled script are present
+ *  - the client JSON island, bundled script, quiz markup and glossary popovers are present
+ *  - each locale's entry page declares the right lang/dir and a language switch link
  *
  * Run it with the same BASE_PATH you built with, e.g. BASE_PATH=/Agent/ npm run smoke.
  */
@@ -17,7 +20,12 @@ import { parse as parseYaml } from 'yaml';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
-const locale = process.env.SMOKE_LOCALE ?? 'en';
+const chaptersRoot = join(root, 'src', 'content', 'chapters');
+
+const LOCALE_ATTRS = {
+  en: { lang: 'en', dir: 'ltr' },
+  fa: { lang: 'fa', dir: 'rtl' },
+};
 
 function normalizeBase(value) {
   if (!value || value === '/') return '/';
@@ -35,22 +43,27 @@ if (!existsSync(dist)) {
   process.exit(1);
 }
 
+const locales = readdirSync(chaptersRoot, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
+
 /* Expected routes ---------------------------------------------------- */
-const chaptersDir = join(root, 'src', 'content', 'chapters', locale);
-const chapterFiles = readdirSync(chaptersDir).filter((f) => f.endsWith('.mdx'));
-const expected = new Set([
-  'index.html',
-  'glossary/index.html',
-  'progress/index.html',
-  '404.html',
-]);
-for (const file of chapterFiles) {
-  const text = readFileSync(join(chaptersDir, file), 'utf8');
-  const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!fm) continue;
-  const data = parseYaml(fm[1]);
-  if (data.num === 0) expected.add('index.html');
-  else expected.add(`chapters/${data.slug}/index.html`);
+const expected = new Set(['404.html']);
+for (const locale of locales) {
+  const prefix = locale === 'en' ? '' : `${locale}/`;
+  expected.add(`${prefix}index.html`);
+  expected.add(`${prefix}glossary/index.html`);
+  expected.add(`${prefix}progress/index.html`);
+
+  const chaptersDir = join(chaptersRoot, locale);
+  for (const file of readdirSync(chaptersDir).filter((f) => f.endsWith('.mdx'))) {
+    const text = readFileSync(join(chaptersDir, file), 'utf8');
+    const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    if (!fm) continue;
+    const data = parseYaml(fm[1]);
+    if (data.num !== 0) expected.add(`${prefix}chapters/${data.slug}/index.html`);
+  }
 }
 for (const rel of expected) {
   if (!existsSync(join(dist, rel))) fail(`missing built page: ${rel}`);
@@ -120,12 +133,27 @@ for (const file of htmlFiles) {
   }
 }
 
-/* JSON island and script presence ------------------------------------ */
-const indexHtml = readFileSync(join(dist, 'index.html'), 'utf8');
-if (!indexHtml.includes('id="site-data"')) fail('index.html: missing #site-data JSON island');
-if (!indexHtml.includes(`src="${base}_astro/`)) fail(`index.html: bundled script not prefixed with base "${base}"`);
-if (!indexHtml.includes('class="gterm-btn"')) fail('index.html: glossary popovers were not rendered');
-if (!indexHtml.includes('data-quiz')) fail('index.html: quiz markup was not rendered');
+/* Per-locale entry page checks --------------------------------------- */
+for (const locale of locales) {
+  const prefix = locale === 'en' ? '' : `${locale}/`;
+  const entryFile = join(dist, `${prefix}index.html`);
+  if (!existsSync(entryFile)) continue;
+  const html = readFileSync(entryFile, 'utf8');
+  const attrs = LOCALE_ATTRS[locale];
+
+  if (!html.includes('id="site-data"')) fail(`${prefix}index.html: missing #site-data JSON island`);
+  if (!html.includes(`src="${base}_astro/`)) {
+    fail(`${prefix}index.html: bundled script not prefixed with base "${base}"`);
+  }
+  if (!html.includes('class="gterm-btn"')) fail(`${prefix}index.html: glossary popovers were not rendered`);
+  if (!html.includes('data-quiz')) fail(`${prefix}index.html: quiz markup was not rendered`);
+  if (!html.includes('data-lang-switch')) fail(`${prefix}index.html: missing language switch link`);
+  if (attrs) {
+    const htmlTag = html.match(/<html\b[^>]*>/)?.[0] ?? '';
+    if (!htmlTag.includes(`lang="${attrs.lang}"`)) fail(`${prefix}index.html: <html> is missing lang="${attrs.lang}"`);
+    if (!htmlTag.includes(`dir="${attrs.dir}"`)) fail(`${prefix}index.html: <html> is missing dir="${attrs.dir}"`);
+  }
+}
 
 /* Report ------------------------------------------------------------- */
 if (errors.length > 0) {
@@ -135,5 +163,5 @@ if (errors.length > 0) {
 }
 console.log(
   `Dist OK · ${expected.size} expected pages present · ${htmlFiles.length} HTML files · ` +
-    `${checkedRefs} internal links checked · base "${base}"`,
+    `${checkedRefs} internal links checked · locales: ${locales.join(', ')} · base "${base}"`,
 );
