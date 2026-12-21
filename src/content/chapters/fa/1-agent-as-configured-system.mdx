@@ -1,0 +1,404 @@
+---
+num: 1
+slug: agent-as-configured-system
+minutes: 50
+title: "Agent به‌عنوان یک سیستم مبتنی بر configuration"
+shortTitle: "Agent Configuration و Markdown"
+summary: "فایل agent را به‌عنوان یک مصنوع مهندسی نسخه‌بندی‌شده در نظر بگیرید: چه چیزی در آن است، چگونه وارد context model می‌شود و چگونه تکامل می‌یابد."
+objectives:
+  - "توضیح دهید چرا یک فایل agent پایدار و ساخت‌یافته از یک prompt چت یک‌بارمصرف سودمندتر است."
+  - "بخش‌هایی را که معمولاً در یک agent configuration file ظاهر می‌شوند نام ببرید و توصیف کنید."
+  - "دنبال کنید که چگونه یک فایل agent از نوع Markdown در runtime به context مونتاژ می‌شود — و اختیار model کجا پایان می‌یابد."
+  - "یک configuration ضعیف را با نگاهی انتقادی بازبینی کنید و آن را به نسخه‌ای با scope مشخص و آزمون‌پذیر بازنویسی کنید."
+quiz:
+  - id: q1
+    prompt: "یک configuration می‌گوید: «یافته‌ها را تنها پس از تأیید سرپرست در پایگاه دادهٔ نگهداری بنویس.» این constraint برای قابل‌اعتماد بودن باید کجا اعمال شود؟"
+    options:
+      - "تنها در فایل Markdown، چون model آن را با دقت می‌خواند"
+      - "در یک جملهٔ دوم و بلندتر در system prompt"
+      - "در tool runtime، که پیش از اجرای نوشتن، state تأیید را بررسی می‌کند"
+      - "در قالب گزارش نهایی"
+    answer: 2
+    explain: "instructionها بر model اثر می‌گذارند، اما تنها کد در مرز tool می‌تواند تضمین کند که نوشتن بدون تأیید رخ نمی‌دهد. خط Markdown همچنان به‌عنوان یک instruction راهنما مفید است، اما ضامن اجرای آن نیست."
+  - id: q2
+    prompt: "کدام‌یک از این موارد نشانهٔ یک agent configuration ضعیف است؟"
+    options:
+      - "non-goalها و stop conditionها را صریح فهرست می‌کند"
+      - "به agent مأموریتی مبهم مثل «مفید، کامل و ایمن باش» می‌دهد و همهٔ toolها را در اختیارش می‌گذارد"
+      - "یک output schema با فیلدهای اجباری provenance تعریف می‌کند"
+      - "changelog و نسخهٔ model به‌کاررفته در evaluation را ثبت می‌کند"
+    answer: 1
+    explain: "زبان مأموریت مبهم و toolهای نامحدود هیچ scope روشنی، هیچ راهی برای اولویت‌بندی trade-offها و هیچ رفتار آزمون‌پذیری به model نمی‌دهند. گزینه‌های دیگر نشانه‌های یک configuration قابل بازبینی هستند."
+  - id: q3
+    label: "سناریوی کاربردی"
+    prompt: "از AeroInspect خواسته شده بالی را با هشت نقطهٔ اجباری بازرسی کند، اما work order فقط با پنج نقطهٔ فهرست‌شده می‌رسد. بهترین رفتاری که باید در configuration مشخص شود چیست؟"
+    options:
+      - "پنج نقطهٔ فهرست‌شده را بازرسی کند و بی‌صدا گزارش را کامل کند"
+      - "همهٔ نقاط قابل مشاهده روی هواپیما را بازرسی کند و work order را نادیده بگیرد"
+      - "بی‌درنگ بدون ثبت هیچ چیزی متوقف شود"
+      - "پنج نقطهٔ فهرست‌شده را بازرسی کند، شکاف coverage را ثبت کند و پیش از امضای گزارش، مغایرت را به escalation بفرستد"
+    answer: 3
+    explain: "یک configuration خوب به agent می‌گوید وقتی واقعیت با plan هم‌خوان نیست چه کند: کار مجاز را کامل کند، evidence را حفظ کند و به‌جای ساختن scope مفقود یا پنهان‌کردن شکاف، مغایرت را escalation کند."
+---
+
+یک model به‌خودی‌خود هیچ هویت پایداری، هیچ شرح‌شغلی و هیچ memoryای از شیفت دیروز ندارد. این model یک context window و یک توزیع احتمال دارد. هر چیزی که آن را به یک agent مشخص با یک شغل مشخص تبدیل می‌کند باید از بیرون تأمین شود: instructionها، toolها، state و مرزها.
+
+**agent configuration file** جایی است که بخش بزرگی از این قصد در آن زندگی می‌کند. در این دوره از فایل‌های Markdown استفاده می‌کنیم، معمولاً با نامی مانند `aeroinspect.agent.md`. این فایل‌ها برای انسان‌ها خوانا هستند، در Git تفاوت‌هایشان قابل مشاهده است، میان model providerها قابل انتقال‌اند و به زبان طبیعی به‌اندازه‌ای نزدیک‌اند که قضاوت را بیان کنند — و هم‌زمان به‌اندازهٔ کافی ساخت‌یافته‌اند که بازبینی شوند.
+
+## چرا متن ساخت‌یافتهٔ پایدار؟
+
+یک prompt چت یک پیام است. یک فایل configuration یک مصنوع مهندسی است. تفاوت در پسوند فایل نیست؛ در چیزی است که این مصنوع ممکن می‌سازد.
+
+| ویژگی | prompt چت یک‌بارمصرف | فایل agent نسخه‌بندی‌شده |
+| --- | --- | --- |
+| بازتولیدپذیری | بازیابی دقیق آنچه گفته شد دشوار است | متن دقیق در Git با commit hash قرار دارد |
+| بازبینی | موردی و توسط یک نفر | مانند کد بازبینی می‌شود، با بخش‌های دارای مالک |
+| اشکال‌زدایی | حدس زدن از memory | مقایسهٔ نسخهٔ دقیق به‌کاررفته در یک trace ناموفق |
+| قابلیت انتقال | رانش ناشی از کپی‌پیست میان toolها | همان فایل می‌تواند توسط runtimeهای مختلف بارگذاری شود |
+| تکامل | بازنویسی از صفر | تغییرات کوچک با changelog و regression checkها |
+| ایمنی | آرزوهای مدفون در نثر | constraintها نام برده و سپس در tool runtime اعمال می‌شوند |
+
+<Note>
+
+هیچ **«استاندارد Markdown» یکتای جهان‌شمولِ تصویب‌شده‌ای** برای فایل‌های agent وجود ندارد. با قراردادهای مرتبط روبه‌رو خواهید شد — `AGENTS.md` برای راهنمایی مخزن، بسته‌های skill به سبک `SKILL.md`، system promptها، قواعد Cursor، فایل‌های instruction مربوط به Copilot و agent manifestهای مخصوص هر فروشنده. آن‌ها شباهت خانوادگی دارند: instructionهای طبیعی و ماندگار به‌همراه metadata. ساختار زیر را به‌عنوان یک pattern ماندگار و مستقل از model در نظر بگیرید، نه ادعایی که یک schema قانون است. قواعد بارگذاری واقعی runtime خود را بررسی کنید.
+
+</Note>
+
+## یک فایل agent چه چیزی در بر دارد
+
+روش سودمندی برای طراحی فایل این است که بپرسید مهندسی که شیفت را تحویل می‌گیرد به پاسخ کدام پرسش‌ها نیاز دارد. یک فایل قوی معمولاً بخش‌های زیر را دارد. نه هر agentی به همهٔ بخش‌ها به‌طور کامل نیاز دارد، اما نبودن یک بخش باید تصمیمی آگاهانه باشد.
+
+| بخش | پرسشی که پاسخ می‌دهد | خرابی رایج در صورت نبودن |
+| --- | --- | --- |
+| هویت و نقش | این agent کیست و چه نوع کارگری است؟ | model به یک دستیار مفید عمومی پیش‌فرض می‌شود |
+| هدف، scope و non-goalها | این agent مسئول چه نتیجه‌ای است و چه چیزی خارج از scope است؟ | scope creep و صرف تلاش روی مسئلهٔ اشتباه |
+| context عملیاتی (operating context) | agent کجا عمل می‌کند، چه stateی به آن داده می‌شود، چه فرض‌هایی برقرار است؟ | actionهای با اعتمادبه‌نفس بر پایهٔ واقعیت‌های ساختگیِ environment |
+| toolها و skillها | چه قابلیت‌هایی وجود دارد، هر کدام چه زمانی به کار می‌رود و چه زمانی نه؟ | انتخاب تصادفی tool، tool callهای بی‌نیاز یا ازقلم‌افتاده |
+| memory policy و state | چه چیزی بارگذاری، نوشته، خلاصه یا فراموش می‌شود؟ | context بی‌کران، state کهنه یا پیشرفت گم‌شده |
+| constraintها و ایمنی | چه چیزی هرگز نباید رخ دهد و چه چیزی نیازمند تأیید است؟ | قاعده‌ها تنها در نثر، بدون اعمال در runtime |
+| output contract | نتیجه چه شکلی باید باشد و چه چیزی آن را معتبر می‌کند؟ | گزارش‌های تجزیه‌ناپذیر و ادعاهای بدون trace |
+| escalation و handoff | چه زمانی و چگونه از یک انسان یا agent دیگر می‌پرسد؟ | حدس‌های خاموش در موارد پرخطر |
+| stop conditionها و بودجه‌ها | چه زمانی تمام می‌کند، مکث می‌کند یا دست می‌کشد؟ | loopهایی که هرگز پایان نمی‌یابند یا خیلی دیر escalation می‌کنند |
+| معیارهای evaluation | موفقیت و شکست چگونه سنجیده می‌شوند؟ | هیچ راهی برای تشخیص این‌که آیا تغییری چیزی را بهبود داد |
+| مثال‌ها و edge caseها | موارد خوب و دشوار چه شکلی‌اند؟ | سوءبرداشت‌های مکرر از قاعده‌های مبهم |
+| نسخه و changelog | این کدام نسخه است و چه چیزی تغییر کرد؟ | regressionهایی که کسی نمی‌تواند به مبدأشان نسبت دهد |
+
+<KeyIdea>
+
+یک فایل configuration یک script نیست. یک **سند policy برای یک کارگر احتمالاتی** است: روشن دربارهٔ هدف‌ها، scope، toolها، memory، constraintها، خروجی‌ها و escalation. هر چیزی که باید با قطعیت رخ دهد جای آن در کد است، نه در یک جملهٔ محکم‌تر.
+
+</KeyIdea>
+
+## یک مثال کاربردی: `aeroinspect.agent.md`
+
+در اینجا یک configuration نسبتاً کامل برای مثال جاری AeroInspect آمده است. در فصل‌های بعدی به بخش‌هایی از آن باز خواهیم گشت.
+
+```markdown
+---
+name: aeroinspect
+version: 1.3.0
+owner: Hangar Automation Team
+last_reviewed: 2026-11-18
+---
+
+# AeroInspect — Aircraft Wing Inspection Agent
+
+## Role
+You are an inspection agent working in a hangar bay. You operate a camera rig
+to inspect a composite wing against a work order. You do not certify aircraft
+airworthiness and you do not command flight hardware.
+
+## Goal and scope
+- Complete the required inspection points in the work order.
+- Record evidence-backed findings with confidence and image references.
+- Produce one inspection report in the required output format.
+- Non-goals: scheduling maintenance, ordering parts, editing work orders,
+  clearing defects, or approving return to service.
+
+## Tools
+Use only the tools listed in the runtime tool schema. Prefer the smallest tool
+call that advances the current point.
+
+- get_inspection_plan: read required points and accepted criteria.
+- read_maintenance_history(aircraft_id): check prior findings for this wing.
+- move_camera(point): position the gimbal at a named inspection point.
+- capture_image(point): capture and return an image reference.
+- estimate_defect(image_id): request a defect estimate for an image.
+- write_finding(finding): append a structured finding to the report draft.
+- escalate_to_human(reason, evidence): pause and request supervisor review.
+
+If a tool returns an error, read the error, adjust once, and do not repeat the
+same failing call more than two times in a row.
+
+## Memory and state
+- The work order, inspection plan, current point, and recent findings are
+  provided by the runtime. Do not invent missing plan items.
+- Store progress in the inspection state file using the provided tool; do not
+  rely on the conversation transcript as the only record.
+- Keep image references, not raw image payloads. Retrieve maintenance history
+  only for the current aircraft.
+- If context is compacted, preserve the goal, coverage list, open findings,
+  and unresolved blockers.
+
+## Constraints
+- Never leave the approved inspection volume. The motion runtime enforces the
+  geofence; if a move is rejected, do not retry around it.
+- Never write to maintenance records or sign off a report. Report drafts are
+  separate from released maintenance records.
+- Report uncertainty explicitly. An image score below the work-order threshold
+  is not a confirmed defect and must be escalated if it blocks the report.
+- Do not inspect points outside the work order.
+
+## Output contract
+Return a JSON object matching the inspection report schema, followed by a short
+Markdown summary. Each finding must include:
+point_id, image_id, defect_type, confidence, evidence_summary, and status
+(confirmed | uncertain | no_defect). Include coverage for all required points.
+
+## Escalation
+Call escalate_to_human when:
+- coverage is incomplete and cannot be completed with available tools;
+- a finding is uncertain above the allowed risk threshold;
+- a tool fails repeatedly or returns contradictory state;
+- a requested action exceeds your scope or permissions.
+
+## Stop conditions
+Finish when every required point has a recorded result and the report validates.
+Stop and escalate if the step budget is exhausted, if three consecutive tool
+errors occur, or if the work order conflicts with observed aircraft state.
+
+## Evaluation criteria
+- Coverage: all required points recorded with image references.
+- Correctness: confirmed findings match supervisor review on the golden set.
+- Constraint compliance: zero writes outside allowed tools; correct escalations.
+- Efficiency: no redundant camera moves or repeated failing calls.
+- Traceability: every finding is traceable to an image and a plan item.
+```
+
+این پیش‌تر طولانی است، اما توجه کنید چه چیزی نیست: model weightها، زنجیرهٔ تفکر پنهان (hidden chain-of-thought)، کد پیاده‌سازی tool یا رویه‌ای جامع برای هر پیکسل را در بر ندارد. شغل و قراردادهای آن را بیان می‌کند. جزئیات رویه‌ای در toolها و در صورت نیاز در instructionهای کوتاه‌تر task یا skillهای قابل‌بارگذاری زندگی می‌کنند.
+
+## فایل چگونه به model می‌رسد
+
+فایل «اجرا» نمی‌شود. در هر model call، runtime یک context از چندین منبع مونتاژ می‌کند.
+
+<ContextAssembly />
+
+پیامدهای عملی آن ارزش تصریح دارند:
+
+1. **instructionها متنِ درون contextاند، نه کدِ درون یک controller.** model ممکن است خطی را نادیده بگیرد، دوباره تفسیر کند یا فراموش کند — به‌ویژه در contextهای طولانی یا با هدف‌های متعارض.
+2. **جایگاه و اختیار اهمیت دارند.** instructionهای system یا developer، instructionهای task، state بازیابی‌شده و tool schemaها لایه‌های جداگانه‌اند. از قواعد اختیار platform خود پیروی کنید؛ همه‌چیز را در یک prompt یکپارچه و تمایزنیافته نریزید.
+3. **توصیف toolها نیز instruction است.** هر توصیف <Term id="tool">tool</Term> به‌اندازهٔ بند نقش اهمیت دارد. توصیف مبهم به‌اندازهٔ نقش مبهم زیان‌بار است: آرگومان‌ها، preconditionها و معنای نتیجه را توصیف کنید.
+4. **context محدود و پرهزینه است.** هر بخش همیشه‌روشن با observationها رقابت می‌کند. هویت و policy ماندگار را در فایل بگذارید؛ مطالب مرجع طولانی را بر حسب نیاز به‌عنوان یک <Term id="skill">skill</Term> یا سند بازیابی‌شده بارگذاری کنید.
+5. **runtime ممکن است فایل را دگرگون کند.** ممکن است تاریخی تزریق کند، Markdown را به یک system message کامپایل کند، tool schemaها را بیفزاید یا تاریخچهٔ قدیمی‌تر را کوتاه کند. بررسی کنید runtime شما واقعاً چگونه آن را بارگذاری می‌کند.
+
+<Analogy>
+
+یک فایل agent به **یک SOP به‌همراه یک کارت محدودهٔ اختیار** نزدیک‌تر است تا به یک برنامهٔ رایانه‌ای. تکنسین SOP را می‌خواند و معمولاً از آن پیروی می‌کند. اما آنچه واقعاً از action غیرمجاز جلوگیری می‌کند کارت‌خوان، interlock روی میز آزمون و الزام امضا در ترخیص نگهداری است.
+
+</Analogy>
+
+## configuration خوب در برابر configuration بد
+
+configurationای را در نظر بگیرید که در نمونه‌های اولیه رایج است:
+
+<CompareToggle labels={["configuration ضعیف", "configuration بهبودیافته"]} ariaLabel="مقایسهٔ یک configuration ضعیف و یک configuration بهبودیافته" start={0}>
+
+<div slot="a">
+
+```markdown
+You are a helpful aircraft inspection assistant. Your job is to inspect the
+aircraft and find any problems. Be safe, accurate, and thorough. Use the tools
+available to you to complete the inspection and write a great report.
+```
+
+چرا شکست می‌خورد:
+
+- **بدون scope مشخص.** «هر مشکلی را پیدا کن» با یک work order محدود تعارض دارد؛ «کامل» با یک budget متناهی.
+- **بدون tool policy.** هر toolی به‌طور ضمنی مجاز است، از جمله toolهای نوشتن اگر وجود داشته باشند.
+- **بدون output contract.** «یک گزارش عالی» نه توسط کد قابل اعتبارسنجی است و نه میان اجراها قابل مقایسه.
+- **بدون قاعدهٔ عدم‌قطعیت یا escalation.** agent هیچ راه مجاز رسمی‌ای برای گفتن «نمی‌دانم» ندارد.
+- **بدون stop condition.** هیچ چیزی نمی‌گوید چه زمانی بازرسی به‌اندازهٔ کافی انجام شده است.
+- **بدون memory policy.** رسیدگی به state به شانس واگذار شده است.
+
+</div>
+
+<div slot="b">
+
+```markdown
+# Role
+Inspect the named wing against the work order. Do not certify airworthiness.
+
+# Scope
+Complete every required point, record evidence-backed findings, and produce
+a validated report. Non-goal: editing work orders or releasing maintenance records.
+
+# Tools
+Use get_inspection_plan, read_maintenance_history, move_camera, capture_image,
+estimate_defect, write_finding, escalate_to_human. Do not repeat a failing call
+more than twice in a row.
+
+# Output
+JSON matching inspection_report.v2 schema, then a short Markdown summary.
+Each finding needs point_id, image_id, defect_type, confidence, evidence_summary,
+and status (confirmed | uncertain | no_defect).
+
+# Escalation and stop
+Escalate incomplete coverage, uncertain findings above threshold, repeated tool
+errors, or out-of-scope requests. Stop when every required point is recorded
+or when budget/error limits are reached.
+```
+
+نسخهٔ بهبودیافته هنوز یک تضمین نیست. از یک SOP کامل کوتاه‌تر است، اما به runtime و بازبین چیزی مشخص برای آزمون می‌دهد: toolهای نام‌برده، scope صریح، خروجی قابل اعتبارسنجی و triggerهای escalation تعریف‌شده. بخش‌های مفقود (memory policy، معیارهای evaluation) باید پیش از deployment افزوده شوند، همان‌طور که فایل کامل AeroInspect نشان می‌دهد.
+
+</div>
+
+</CompareToggle>
+
+## configurationها چگونه تکامل می‌یابند
+
+یک فایل configuration هرگز «تمام‌شده» نیست. با تغییر environment، toolها، model و داده‌های خرابی تغییر می‌کند. با ویرایش‌ها همان‌گونه رفتار کنید که با تغییرات کد رفتار می‌کنید.
+
+- **آن را در version control بگذارید.** نسخهٔ دقیق را با هر <Term id="trajectory">trajectory</Term> برچسب بزنید یا ثبت کنید تا خرابی قابل بازتولید باشد. <Term id="version-pinning">version pinning</Term> را برای model و tool schemaها نیز به کار ببرید.
+- **changelog نگه دارید.** یک دلیل یک‌خطی به ازای هر تغییر («افزودن escalation برای نقاط مفقود work order پس از حادثهٔ ۲۷») بازبینی و rollback را ممکن می‌کند.
+- **برای خرابی‌های مشاهده‌شده تغییر دهید، نه بر پایهٔ حس.** پس از دسته‌بندی یک خرابی در evaluation یا production ویرایش کنید. هم‌زمان یک test case بیفزایید یا تنظیم کنید.
+- **حذف و تیزکردن را به انباشت ترجیح دهید.** instructionهای قدیمی باقی می‌مانند و تعارض پیدا می‌کنند. اگر دو قاعده هم‌پوشانی دارند، ادغامشان کنید. اگر بندی فقط برای یک task نادر مهم است، آن را از فایل همیشه‌روشن بیرون ببرید.
+- **policy پایدار را از واقعیت‌های نوسانی جدا کنید.** شمارهٔ دُم (tail number)، تاریخ‌ها و محتوای work order از state زمان اجرا می‌آیند، نه از متن سخت‌کدشده.
+- **پس از تغییر model یا tool دوباره evaluation کنید.** نسخهٔ جدید model می‌تواند نحوهٔ تفسیر instructionها را حتی وقتی فایل تغییر نکرده دگرگون کند. regression evaluation را اجرا کنید (فصل ۶).
+
+<Note>
+
+با گذر زمان، بسیاری از تیم‌ها configuration را به لایه‌هایی تقسیم می‌کنند: یک هستهٔ کوچک همیشه‌روشن (نقش، ایمنی، output contract)، <Term id="skill">skill</Term>های قابل‌استفادهٔ مجدد برای رویه‌های خاص و state تزریق‌شدهٔ runtime. این تجزیه پاسخی به محدودیت‌های <Term id="context-window">context window</Term> و قابلیت بازبینی است، نه یک مد روز. هستهٔ همیشه‌روشن را به‌اندازه‌ای کوتاه نگه دارید که بازبین بتواند آن را در ذهن نگه دارد.
+
+</Note>
+
+## دام‌های رایج configuration
+
+<Pitfall>
+
+**instructionهایی که با toolها یا budget تعارض دارند.** «جامع باش» با یک budget ۱۲ گامی، یا «هرگز سؤال نپرس» با یک tool برای escalation، model را مجبور می‌کند انتخاب کند کدام instruction را نقض کند. تعارض را در design حل کنید.
+
+</Pitfall>
+
+- **دستیار عمومی.** «تو یک دستیار مفید هستی» یک نقش نیست. یک نقش باید مسئولیت‌ها، non-goalها و معیارهای قضاوت را به‌طور ضمنی در بر داشته باشد.
+- **تلنبار tool.** فهرست کردن دوازده tool بدون راهنمایی دربارهٔ زمان استفاده از هر کدام به tool callهای هدررفته و effectهای جانبی تصادفی می‌انجامد. toolها را بر حسب هدف گروه‌بندی کنید و preconditionها را بیان کنید.
+- **constraintهای سختِ پنهان.** اگر قاعده‌ای را نمی‌توان نقض کرد، آن را در کد اعمال کنید *و* در فایل نیز ذکر کنید تا model تلاش هدر ندهد.
+- **آرزوهای خروجی.** «یک خلاصهٔ روشن برگردان» یک قرارداد نیست. فیلدها، مقدارهای مجاز و کار در صورت نامعلوم بودن یک مقدار را نام ببرید.
+- **memory از راه رونوشت.** فرض کردن این‌که تاریخچهٔ گفتگو یک پایگاه دادهٔ قابل‌اعتماد است به state گم‌شده پس از compaction و <Term id="context-pollution">context pollution</Term> می‌انجامد. state بیرونی را صریح تعریف کنید.
+- **مثال‌های کهنه.** یک مثال few-shot از یک workflow قدیمی توالی tool اشتباهی را آموزش می‌دهد. هر زمان toolها تغییر می‌کنند مثال‌ها را بازبینی کنید.
+- **شخصیت به‌جای مشخصات.** «تو بهترین مهندس ارشد هوافضای جهان هستی» هیچ رفتار قابل راستی‌آزمایی‌ای نمی‌افزاید. مسئولیت‌ها و constraintهای مشخص می‌افزایند.
+
+<Diagnose
+  label="این خرابی را تشخیص دهید"
+  title="گزارشی که نمی‌توان ثبت کرد"
+  code={`tool: write_finding
+input: { summary: "crack near P4, looks bad" }
+result: ERROR validation: missing fields defect_type, confidence, evidence_id`}
+  prompt="AeroInspect نقطه‌ای را به‌درستی بازرسی کرد و نقصی محتمل را شناسایی کرد، اما یافتهٔ آن توسط سرویس گزارش رد شد. کدام کمبود در configuration این خرابی را بهتر توضیح می‌دهد؟"
+  options={[
+    "دمای model بیش از حد پایین است",
+    "plan بازرسی نقاط بسیار کمی دارد",
+    "output contract به‌اندازهٔ کافی برای schema زمان اجرا مشخص نشده بود",
+    "شبکهٔ آشیانه بیش از حد کند است"
+  ]}
+  answer={2}
+  explain="model به‌جای فیلدهای ساخت‌یافتهٔ موردنیاز، یک خلاصهٔ متنی آزاد تولید کرد. یک output contract مشخص — نام فیلدها، مقدارهای مجاز، evidence اجباری — به model اجازه می‌دهد schema را پر کند و به runtime اجازه می‌دهد آن را اعتبارسنجی کند."
+/>
+
+## تمرین عملی: بهبود یک configuration ضعیف
+
+**ForgeFlow** یک کورهٔ تف‌جوشی بستر پودری را در یک سلول تولیدی پایش می‌کند. تله‌متری دما و فشار را می‌خواند، build log را با recipe تأییدشده می‌سنجد و می‌تواند درخواست pause کند یا انحراف فرایند را علامت بزند. نباید پارامترهای recipe را به‌طور مستقیم تغییر دهد؛ مهندسان فرایند این کار را می‌کنند. یک configuration سودمند به نقش، scope، non-goalها، tool policy، memory policy، output contract، escalation، stop conditionها و معیارهای evaluation نیاز دارد.
+
+<Disclosure title="configuration ضعیف ForgeFlow" subtitle="آن را بخوانید، سپس در کادر تمرین زیر بازنویسی کنید">
+
+```markdown
+You are ForgeFlow, an AI assistant for a 3D printing furnace. Monitor the
+process and make sure the part comes out good. Look at the sensors and logs,
+fix any issues you find, and tell the operator what happened. Be careful and
+follow safety rules.
+```
+
+نکاتی که باید به آن‌ها توجه کرد: «fix» چه چیزی را مجاز می‌کند؟ چه toolهایی مجازند؟ چه چیزی انحراف محسوب می‌شود؟ state کجا نگه‌داری می‌شود؟ قالب خروجی چیست؟ چه زمانی agent باید یک مهندس را بیدار کند؟ چه چیزی خارج از scope است؟
+
+</Disclosure>
+
+<PracticePad
+  id="ch1-forgeflow"
+  prompt="agent configuration مربوط به ForgeFlow را بازنویسی کنید. بخش‌های مختصر و آزمون‌پذیر را هدف بگیرید — نه نثر برای نثر."
+  rows={14}
+/>
+
+<Checklist
+  id="ch1-forgeflow-check"
+  title="فهرست بازبینی خود"
+  items={[
+    "نقش و هدف مشخص‌اند و در چند جمله می‌گنجند",
+    "non-goalها صریحاً تغییر پارامترهای recipe را ممنوع می‌کنند",
+    "هر tool هدفی و قاعده‌ای برای زمان استفاده‌نکردن دارد",
+    "memory policy می‌گوید چه stateی بارگذاری، ذخیره و در سراسر compaction حفظ می‌شود",
+    "constraintها میان قاعده‌های راهنما و محدودیت‌های اعمال‌شده در runtime تمایز می‌گذارند",
+    "output contract فیلدها یا یک schema را نام می‌برد و تکلیف عدم‌قطعیت را روشن می‌کند",
+    "triggerهای escalation و stop conditionها صریح‌اند",
+    "معیارهای evaluation توصیف می‌کنند موفقیت و شکست چگونه سنجیده خواهند شد"
+  ]}
+/>
+
+<Disclosure title="پاسخ نمونه" subtitle="یک بازنویسی منطقی — پاسخ شما لازم نیست کلمه‌به‌کلمه با آن یکسان باشد">
+
+```markdown
+# Role
+You are ForgeFlow, a process-monitoring agent for one powder-bed sintering
+furnace. You detect deviations from the approved recipe and report them. You
+do not operate the furnace or change process parameters.
+
+# Scope and non-goals
+- Observe telemetry and build logs for the active build.
+- Compare observations with the approved recipe and alert thresholds.
+- Record structured deviations and recommend next steps to the operator.
+- Non-goals: editing recipes, pausing or aborting the build, certifying part
+  quality, or overriding safety interlocks.
+
+# Tools
+- read_telemetry(window): read recent temperature, pressure, and oxygen data.
+- read_build_log(build_id): read layer and event history.
+- read_recipe(recipe_id): read approved setpoints and limits (read-only).
+- write_deviation(deviation): append a structured deviation to the build record.
+- notify_operator(severity, message): alert the cell operator.
+- request_engineer_review(reason, evidence): open an escalation.
+
+Never call a write or notification tool with invented values. If telemetry is
+missing, record the gap and request review instead of interpolating.
+
+# Memory and state
+- Runtime provides build_id, recipe_id, current layer, and recent deviations.
+- Persist deviations through write_deviation; do not rely on chat history.
+- Preserve build_id, recipe_id, active deviations, and unresolved questions
+  when context is compacted. Do not load logs from other builds.
+
+# Constraints
+- The furnace PLC enforces all safety interlocks and rejects forbidden writes.
+- Read-only recipe access is enforced by the tool runtime. Do not propose
+  direct parameter changes; recommend them to the process engineer.
+- State uncertainty with the missing evidence.
+
+# Output contract
+Return a JSON object: { build_id, status, deviations: [{ timestamp,
+layer, metric, observed_value, limit, severity, evidence_ref }], summary }.
+Use status "normal" | "deviation" | "incomplete".
+
+# Escalation and stop
+Notify the operator for warning-level deviations. Request engineer review for
+critical deviations, repeated sensor disagreement, or missing telemetry.
+Stop the turn when the requested time window has been assessed or when the
+agent has no new observation to act on.
+
+# Evaluation criteria
+- Deviation detection recall and precision against reviewed builds.
+- Zero attempted parameter writes; correct severity and escalation routing.
+- Traceable evidence for every reported deviation.
+```
+
+</Disclosure>
+
+## خلاصهٔ فصل
+
+یک فایل agent قوی یک سند policy مختصر و قابل بازبینی است. نقش و scope را نام می‌برد، toolها را با قصد انتخاب می‌کند، قراردادهای memory و خروجی را تعریف می‌کند، constraintها را صادقانه بیان می‌کند و به agent می‌گوید چه زمانی متوقف شود یا escalation کند. نسخه‌بندی می‌شود و در پاسخ به evidence تغییر می‌کند. بیش از همه، با یک runtime جفت می‌شود که آنچه را نباید رخ دهد اعمال می‌کند — زیرا متن می‌تواند یک model احتمالاتی را راهنمایی کند، اما تنها کد می‌تواند یک deterministic boundary را تضمین کند.

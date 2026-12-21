@@ -1,0 +1,415 @@
+[
+  {
+    "id": "agent",
+    "term": "Agent",
+    "category": "مفاهیم پایه",
+    "definition": "یک model که در یک environment قرار گرفته و در یک loop مشاهده می‌کند، تصمیم می‌گیرد و action انجام می‌دهد. environment و loop همان چیزی است که agent را از یک چت‌بات یک‌باره جدا می‌کند.",
+    "related": ["agent-loop", "environment", "tool"]
+  },
+  {
+    "id": "agent-loop",
+    "term": "Agent loop",
+    "category": "مفاهیم پایه",
+    "definition": "چرخهٔ تکرارشوندهٔ مشاهدهٔ state، انتخاب یک action، اجرای آن از طریق tool و دیدن نتیجه. طراحی loop تعیین می‌کند agent بین دو observation چه کارهایی می‌تواند بکند.",
+    "related": ["reactive-loop", "interleaved-reasoning", "stop-condition"]
+  },
+  {
+    "id": "environment",
+    "term": "Environment",
+    "category": "مفاهیم پایه",
+    "definition": "بخشی از جهان که agent می‌تواند آن را مشاهده و تغییر دهد: فایل‌ها، حسگرها، آشیانهٔ هواپیما، میز آزمون، یک API یا یک شبیه‌سازی. هر action environment را تغییر می‌دهد و همان تغییر، observation بعدی است.",
+    "related": ["observation", "action", "tool"]
+  },
+  {
+    "id": "observation",
+    "term": "Observation",
+    "category": "مفاهیم پایه",
+    "definition": "اطلاعاتی که پس از یک action یا در آغاز هر نوبت به agent بازگردانده می‌شود. observationها باید فشرده، در صورت امکان structureیافته و قابل trace تا منبع خود باشند.",
+    "related": ["action", "context-pollution", "trace"]
+  },
+  {
+    "id": "action",
+    "term": "Action",
+    "category": "مفاهیم پایه",
+    "definition": "تصمیمی که environment را تغییر می‌دهد و معمولاً از طریق یک tool call اجرا می‌شود. action با پیام فرق دارد: اثر جانبی دارد و observation بعدی باید آن را نشان دهد.",
+    "related": ["tool", "environment", "tool-call"]
+  },
+  {
+    "id": "tool",
+    "term": "Tool",
+    "category": "مفاهیم پایه",
+    "definition": "رابط named و typed که به model اجازه می‌دهد عملیاتی را در environment درخواست کند. توضیح tool راهنمای model است؛ tool runtime آنچه واقعاً رخ می‌دهد را اعمال می‌کند.",
+    "related": ["tool-call", "deterministic-boundary", "guardrail"]
+  },
+  {
+    "id": "tool-call",
+    "term": "Tool call",
+    "category": "مفاهیم پایه",
+    "definition": "درخواست structureیافتهٔ model برای اجرای یک tool با آرگومان‌های مشخص، مانند capture_image(point='P2'). runtime آرگومان‌ها را اعتبارسنجی می‌کند، permission را بررسی می‌کند، اجرا می‌کند و observation را برمی‌گرداند.",
+    "related": ["tool", "observation", "dry-run"]
+  },
+  {
+    "id": "simulated-thinking",
+    "term": "Simulated thinking",
+    "category": "مفاهیم پایه",
+    "definition": "متنی که model پیش از action، به‌عنوان reasoning یا planning میانی تولید می‌کند. می‌تواند نتیجه را بهتر کند، اما همچنان متن تولیدی است؛ نه یک internal plan تضمین‌شده و نه اثبات درستی.",
+    "related": ["interleaved-reasoning", "re-act"]
+  },
+  {
+    "id": "agent-configuration-file",
+    "term": "Agent configuration file",
+    "category": "مفاهیم پایه",
+    "definition": "فایل متنی ماندگار و قابل بازبینی (معمولاً Markdown و اغلب با frontmatter از نوع YAML) که نقش، toolها، memory policy، constraints، قرارداد خروجی و قواعد escalation یک agent را تعریف می‌کند.",
+    "related": ["deterministic-boundary", "version-pinning", "autonomy-level"]
+  },
+  {
+    "id": "deterministic-boundary",
+    "term": "Deterministic boundary",
+    "category": "مفاهیم پایه",
+    "definition": "مرز میان قضاوت model و قواعدی که کد اعمال می‌کند. permissionها، سقف‌ها، schemaها و قفل‌های ایمنی باید در سمت deterministic باشند، نه فقط در instructionهایی که model ممکن است نادیده بگیرد.",
+    "related": ["guardrail", "least-privilege", "sandbox"]
+  },
+  {
+    "id": "trajectory",
+    "term": "Trajectory",
+    "category": "مفاهیم پایه",
+    "definition": "توالی کامل ثبت‌شدهٔ model callها، tool callها، observationها و تغییرات state برای یک task. trajectoryها مادهٔ خام debugging، حسابرسی و evaluation هستند.",
+    "related": ["trace", "observability", "evaluation-harness"]
+  },
+  {
+    "id": "autonomy-level",
+    "term": "Autonomy level",
+    "category": "مفاهیم پایه",
+    "definition": "میزان کاری که agent می‌تواند بدون تأیید انسان انجام دهد؛ از پیشنهاد گام بعدی تا اجرای کارهای چندمرحله‌ای. این سطح باید برای هر action بر اساس ریسک آن انتخاب شود، نه به‌صورت یک تنظیم سراسری.",
+    "related": ["human-in-the-loop", "escalation", "guardrail"]
+  },
+  {
+    "id": "reactive-loop",
+    "term": "Reactive loop",
+    "category": "طراحی loop",
+    "definition": "loopی که هر action بعدی را فقط از آخرین observation انتخاب می‌کند و plan چندمرحله‌ای ماندگاری ندارد. سریع و ساده است، اما به تصمیم‌های محلی و کوته‌بینانه تمایل دارد.",
+    "related": ["plan-then-execute", "interleaved-reasoning"]
+  },
+  {
+    "id": "plan-then-execute",
+    "term": "Plan-then-execute",
+    "category": "طراحی loop",
+    "definition": "patternی که ابتدا یک plan مرتب می‌سازد و آن را گام‌به‌گام اجرا می‌کند و فقط وقتی یک trigger فعال شود دوباره plan می‌کند. برای کارهای قابل پیش‌بینی کارآمد است و وقتی environment وسط کار تغییر کند شکننده می‌شود.",
+    "related": ["reactive-loop", "checkpoint", "stop-condition"]
+  },
+  {
+    "id": "interleaved-reasoning",
+    "term": "Interleaved reasoning",
+    "category": "طراحی loop",
+    "definition": "reasoning و action یکی‌درمیان می‌آیند: agent کوتاه فکر می‌کند، یک tool را call می‌کند، نتیجه را observation می‌کند و دوباره تصمیم می‌گیرد. پیش‌فرض قوی برای کارهای toolمحور باز، چون هر تصمیم از شواهد تازه استفاده می‌کند.",
+    "related": ["re-act", "simulated-thinking", "tool-call"]
+  },
+  {
+    "id": "re-act",
+    "term": "ReAct",
+    "category": "طراحی loop",
+    "definition": "نام کوتاه رایج برای pattern reason–act–observe (Reasoning + Acting). این نام شکل یک loop را توصیف می‌کند، نه تضمینی برای وفاداربودن reasoning نوشتهٔ model.",
+    "related": ["interleaved-reasoning", "simulated-thinking"]
+  },
+  {
+    "id": "reflection-loop",
+    "term": "Reflection loop",
+    "category": "طراحی loop",
+    "definition": "چرخهٔ generate–critique–revise که خروجی را با معیارها، آزمون‌ها یا بازخورد مستقل می‌سنجد. وقتی کیفیت قابل بررسی باشد سودمند است، اما به یک hard cap برای تکرار و بازخورد واقعی نیاز دارد.",
+    "related": ["rubric", "stop-condition", "evaluation-harness"]
+  },
+  {
+    "id": "human-in-the-loop",
+    "term": "Human-in-the-loop (HITL)",
+    "category": "طراحی loop",
+    "definition": "توقفی عامدانه برای اینکه فردی یک action را تأیید، اصلاح یا بر عهده بگیرد. gateها را آنجا بگذارید که خطا پرهزینه یا برگشت‌ناپذیر است و تأیید را معنادار کنید، نه تشریفاتی.",
+    "related": ["escalation", "autonomy-level", "dry-run"]
+  },
+  {
+    "id": "stop-condition",
+    "term": "Stop condition",
+    "category": "طراحی loop",
+    "definition": "قاعده‌ای صریح که loop را پایان می‌دهد: رسیدن به goal، تمام‌شدن step budget، رسیدن به محدودیت زمانی، شکست مکرر یا نیاز به escalation. بدون آن، loopها منحرف می‌شوند یا بی‌پایان می‌چرخند.",
+    "related": ["escalation", "cost-budget", "goal-drift"]
+  },
+  {
+    "id": "escalation",
+    "term": "Escalation",
+    "category": "طراحی loop",
+    "definition": "transfer ساخت‌یافتهٔ کار از agent به انسان یا controller سطح بالاتر، وقتی اطمینان پایین است، سقفی پر شده یا تصمیم از اختیار agent فراتر می‌رود.",
+    "related": ["human-in-the-loop", "handoff", "stop-condition"]
+  },
+  {
+    "id": "reflection",
+    "term": "Reflection",
+    "category": "طراحی loop",
+    "definition": "گام critique و revise درون reflection loop. فقط وقتی سودمند است که critique بر چیزی قابل‌بررسی تکیه داشته باشد؛ self-review بی‌مهار اغلب همان اشتباه را تکرار می‌کند.",
+    "related": ["reflection-loop", "rubric"]
+  },
+  {
+    "id": "context-window",
+    "term": "Context window",
+    "category": "memory و state",
+    "definition": "مقدار محدود متن که model می‌تواند در یک call ببیند. این یک میز کار است، نه پایگاه داده: مطالب مرتبط و فشرده توجه بهتری می‌گیرند تا انبوهی از داده‌های نامربوط.",
+    "related": ["short-term-memory", "external-memory", "context-pollution"]
+  },
+  {
+    "id": "context-pollution",
+    "term": "Context pollution",
+    "category": "memory و state",
+    "definition": "افت کیفیت ناشی از انباشتن اطلاعات نامربوط، کهنه یا بیش‌ازحد حجیم در context. instructionهای مهم رقیق می‌شوند، cost بالا می‌رود و model به دنبال نویز می‌افتد.",
+    "related": ["context-window", "compaction", "goal-drift"]
+  },
+  {
+    "id": "goal-drift",
+    "term": "Goal drift",
+    "category": "memory و state",
+    "definition": "خرابی‌ای که در آن agent به‌تدریج objective اشتباه را بهینه می‌کند، چون goal اصلی خلاصه شده، با اطلاعات دیگر تناقض پیدا کرده یا زیر observationهای میانی گم شده است.",
+    "related": ["context-pollution", "stop-condition", "checkpoint"]
+  },
+  {
+    "id": "short-term-memory",
+    "term": "Short-term memory",
+    "category": "memory و state",
+    "definition": "working state مرتبط با task که در context جاری نگه داشته می‌شود: goal، plan، observationهای اخیر و پرسش‌های باز. این memory برای هر model call دوباره سرهم می‌شود.",
+    "related": ["context-window", "compaction", "long-term-memory"]
+  },
+  {
+    "id": "long-term-memory",
+    "term": "Long-term memory",
+    "category": "memory و state",
+    "definition": "اطلاعاتی که بیرون از model call برای استفادهٔ دوباره در sessionهای بعدی نگه داشته می‌شود؛ مانند کتابخانهٔ نقص‌ها، تاریخچهٔ تعمیر و نگهداری یا گزارش‌های پیشین. این اطلاعات باید آگاهانه وارد context شود.",
+    "related": ["external-memory", "memory-policy", "short-term-memory"]
+  },
+  {
+    "id": "external-memory",
+    "term": "External memory",
+    "category": "memory و state",
+    "definition": "فایل‌ها، پایگاه‌های داده، logها یا indexهایی که state را بیرون از context window نگه می‌دارند. agent از طریق toolها آن‌ها را می‌خواند و می‌نویسد، بنابراین state قابل بازبینی و مشروط به permission است.",
+    "related": ["long-term-memory", "shared-state", "memory-policy"]
+  },
+  {
+    "id": "memory-policy",
+    "term": "Memory policy",
+    "category": "memory و state",
+    "definition": "بخش configuration که می‌گوید agent چه چیزی را load می‌کند، چه چیزی را می‌نویسد، state کجا نگه داشته می‌شود، چه چیزی خلاصه می‌شود و چه چیزی آگاهانه فراموش می‌شود.",
+    "related": ["compaction", "long-term-memory", "context-window"]
+  },
+  {
+    "id": "compaction",
+    "term": "Compaction",
+    "category": "memory و state",
+    "definition": "کوچک‌کردن deterministic یا نیمه‌deterministic وضعیت پیش از ورود به context: خلاصه‌کردن گام‌های قدیمی، نگه‌داشتن IDها به‌جای داده‌های حجیم و حفظ goalها و مسائل باز.",
+    "related": ["context-window", "context-pollution", "short-term-memory"]
+  },
+  {
+    "id": "shared-state",
+    "term": "Shared state",
+    "category": "multi-agent",
+    "definition": "یک artifact یا store صریح و versionبندی‌شده که چند agent آن را می‌خوانند و به‌روز می‌کنند؛ مانند task board، فایل بازرسی یا simulation manifest. این روش بهتر از رد و بدل کردن رونوشت‌های طولانی و آزاد گفت‌وگوست.",
+    "related": ["handoff", "external-memory", "orchestrator"]
+  },
+  {
+    "id": "orchestrator",
+    "term": "Orchestrator",
+    "category": "multi-agent",
+    "definition": "agent یا لایهٔ workflow که goal کلی را در اختیار دارد، کار را تجزیه می‌کند، specialistها را می‌گمارد، state را پی می‌گیرد و نتایج را ترکیب می‌کند. باید کوچک و قاطع بماند.",
+    "related": ["specialist-agent", "hierarchical-pattern", "shared-state"]
+  },
+  {
+    "id": "specialist-agent",
+    "term": "Specialist agent",
+    "category": "multi-agent",
+    "definition": "agentی با نقش محدود، toolset کوچک و instructionهای متمرکز؛ مانند reviewer تصویری یا analystِ solver log. تخصص به جداسازی context و least privilege کمک می‌کند.",
+    "related": ["orchestrator", "least-privilege", "handoff"]
+  },
+  {
+    "id": "hierarchical-pattern",
+    "term": "Hierarchical pattern",
+    "category": "multi-agent",
+    "definition": "ساختار controller–worker با مالکیت روشن و یک مسیر برای delegation و escalation. معمولاً trace و متوقف‌کردنش از یک peer swarm آسان‌تر است.",
+    "related": ["orchestrator", "specialist-agent", "peer-pattern"]
+  },
+  {
+    "id": "peer-pattern",
+    "term": "Peer pattern",
+    "category": "multi-agent",
+    "definition": "agentهایی با اختیار مشابه که کار را با هم رد و بدل یا یکدیگر را critique می‌کنند. می‌تواند گزینه‌های تازه‌ای پیش بگذارد، اما بدون مالکیت روشن coordination cost، loop و ابهام در انتساب نتیجه را بیشتر می‌کند.",
+    "related": ["hierarchical-pattern", "reflection-loop"]
+  },
+  {
+    "id": "handoff",
+    "term": "Handoff",
+    "category": "multi-agent",
+    "definition": "transfer ساخت‌یافتهٔ کار میان agentها یا به یک انسان: چه چیزی امتحان شده، state فعلی، پرسش‌های باز، اشاره‌گرهای شواهد و اختیار گیرنده.",
+    "related": ["escalation", "shared-state", "specialist-agent"]
+  },
+  {
+    "id": "local-deployment",
+    "term": "Local deployment",
+    "category": "deployment و عملیات",
+    "definition": "اجرای model و/یا toolها روی سخت‌افزار محلی. برای کار offline، ماندن داده در محل و latency قابل پیش‌بینی مناسب است؛ اما توان سخت‌افزار و بار به‌روزرسانی محدودیت ایجاد می‌کند.",
+    "related": ["hosted-deployment", "hybrid-deployment"]
+  },
+  {
+    "id": "hosted-deployment",
+    "term": "Hosted deployment",
+    "category": "deployment و عملیات",
+    "definition": "API call به یک model مدیریت‌شده از طریق شبکه. شروع آن سریع و توانمند است، اما به اتصال شبکه، شرایط فروشنده، نحوهٔ برخورد با داده‌ها و cost هر token وابسته است.",
+    "related": ["local-deployment", "hybrid-deployment", "cost-budget"]
+  },
+  {
+    "id": "hybrid-deployment",
+    "term": "Hybrid deployment",
+    "category": "deployment و عملیات",
+    "definition": "تقسیم کار میان اجزای محلی و hosted؛ مثلاً toolها و دسترسی به حسگرها روی رایانهٔ edge و model میزبانی‌شده که از طریق یک gateway تأییدشده در دسترس است.",
+    "related": ["local-deployment", "hosted-deployment", "sandbox"]
+  },
+  {
+    "id": "observability",
+    "term": "Observability",
+    "category": "deployment و عملیات",
+    "definition": "توانایی بازسازی این‌که agent چه کرد و چرا: logهای structureیافته، traceها، زمان‌بندی‌ها، حساب‌داری token و cost، نتایج tool، خطاها و نسخه‌های configuration.",
+    "related": ["trace", "trajectory", "cost-budget"]
+  },
+  {
+    "id": "trace",
+    "term": "Trace",
+    "category": "deployment و عملیات",
+    "definition": "سابقهٔ به‌هم‌پیوستهٔ گام‌های یک task در model callها و toolها که معمولاً با task ID یا request ID به هم متصل می‌شود. یک trace خوب اجازه می‌دهد خرابی را بدون حدس‌زدن replay کنید.",
+    "related": ["observability", "trajectory", "failure-taxonomy"]
+  },
+  {
+    "id": "cost-budget",
+    "term": "Cost budget",
+    "category": "deployment و عملیات",
+    "definition": "سقف هر task یا هر دوره برای token، tool call، زمان یا پول. budgetها نقش stop condition را دارند و از loopهای مهارنشده جلوگیری می‌کنند.",
+    "related": ["stop-condition", "observability", "context-window"]
+  },
+  {
+    "id": "sandbox",
+    "term": "Sandbox",
+    "category": "deployment و عملیات",
+    "definition": "environment اجرای ایزوله با دسترسی محدود به فایل‌ها، شبکه و سیستم. وقتی model یک action بد انتخاب می‌کند یا instruction تزریق‌شده را دنبال می‌کند، دامنهٔ آسیب را محدود می‌کند.",
+    "related": ["least-privilege", "guardrail", "deterministic-boundary"]
+  },
+  {
+    "id": "least-privilege",
+    "term": "Least privilege",
+    "category": "deployment و عملیات",
+    "definition": "دادن حداقل permissionها و toolهای لازم برای task فعلی به agent، با دسترسی read-only به‌صورت پیش‌فرض و credentialهای جداگانه برای عملیات ممتاز.",
+    "related": ["sandbox", "guardrail", "specialist-agent"]
+  },
+  {
+    "id": "guardrail",
+    "term": "Guardrail",
+    "category": "deployment و عملیات",
+    "definition": "کنترلی که رفتار agent را محدود یا بررسی می‌کند. guardrailهای قوی در کد اعمال می‌شوند (سقف‌ها، allow-listها، تأییدها)؛ یادآوری‌های داخل prompt فقط جنبهٔ توصیه‌ای دارند.",
+    "related": ["deterministic-boundary", "sandbox", "least-privilege"]
+  },
+  {
+    "id": "dry-run",
+    "term": "Dry run",
+    "category": "deployment و عملیات",
+    "definition": "اجرای یک plan در حالتی که فقط اعتبارسنجی می‌کند و گزارش می‌دهد چه اتفاقی می‌افتاد، بدون انجام تغییرهای برگشت‌ناپذیر. پیش از دادن دسترسی نوشتن یا رفتن به production سودمند است.",
+    "related": ["human-in-the-loop", "sandbox", "autonomy-level"]
+  },
+  {
+    "id": "idempotency",
+    "term": "Idempotency",
+    "category": "deployment و عملیات",
+    "definition": "این ویژگی که تکرار یک عملیات اثر اضافه‌ای ندارد. برای retryها و بازیابی پس از خرابی مهم است: agent ممکن است پس از timeout، یک tool call را تکرار کند.",
+    "related": ["checkpoint", "tool-call", "long-running"]
+  },
+  {
+    "id": "checkpoint",
+    "term": "Checkpoint",
+    "category": "deployment و عملیات",
+    "definition": "snapshot ذخیره‌شده از پیشرفت و state یک task که به agent اجازه می‌دهد کار را متوقف کند، پس از خرابی بازیابی شود یا بعداً بدون تکرار کارهای انجام‌شده ادامه دهد.",
+    "related": ["idempotency", "plan-then-execute", "long-running"]
+  },
+  {
+    "id": "long-running",
+    "term": "Long-running agent",
+    "category": "deployment و عملیات",
+    "definition": "taskی که از چند دقیقه تا چند روز طول می‌کشد یا از restart جان به در می‌برد. به state ماندگار، checkpointها، toolهای idempotent، timeoutها و راهی برای توقف یا ادامه نیاز دارد.",
+    "related": ["checkpoint", "idempotency", "observability"]
+  },
+  {
+    "id": "version-pinning",
+    "term": "Version pinning",
+    "category": "deployment و عملیات",
+    "definition": "ثبت نسخه‌های دقیق model، agent configuration، tool schemaها و promptها در هر اجرا، تا بتوان رفتار را بازتولید و در صورت نیاز rollback کرد.",
+    "related": ["canary-release", "trace", "agent-configuration-file"]
+  },
+  {
+    "id": "shadow-deployment",
+    "term": "Shadow deployment",
+    "category": "deployment و عملیات",
+    "definition": "اجرای نسخهٔ تازهٔ agent در کنار نسخهٔ فعلی روی ورودی‌های واقعی، بدون اجازهٔ action، و مقایسهٔ خروجی‌ها و trajectoryها پیش از promotion.",
+    "related": ["canary-release", "evaluation-harness", "regression-eval"]
+  },
+  {
+    "id": "canary-release",
+    "term": "Canary release",
+    "category": "deployment و عملیات",
+    "definition": "عرضهٔ یک تغییر ابتدا به بخش کوچکی از traffic یا taskها، پایش failure signalهای تعریف‌شده و گسترش آن فقط در صورت برقرارماندن guardrailها.",
+    "related": ["shadow-deployment", "version-pinning", "observability"]
+  },
+  {
+    "id": "evaluation-harness",
+    "term": "Evaluation harness",
+    "category": "evaluation",
+    "definition": "سازوکار تکرارپذیری که agent را روی test caseها اجرا می‌کند و outcome، استفاده از tool، cost و safety را با معیارهای مشخص می‌سنجد. بیشتر به یک test suite شبیه است تا به یک demo.",
+    "related": ["golden-set", "regression-eval", "rubric"]
+  },
+  {
+    "id": "golden-set",
+    "term": "Golden set",
+    "category": "evaluation",
+    "definition": "مجموعه‌ای گردآوری‌شده از taskهای نمونه با outcomeهای خوب شناخته‌شده یا rubricهای تأییدشدهٔ خبره. کوچک و باکیفیت بهتر از بزرگ و بررسی‌نشده است.",
+    "related": ["evaluation-harness", "regression-eval", "task-success-rate"]
+  },
+  {
+    "id": "regression-eval",
+    "term": "Regression evaluation",
+    "category": "evaluation",
+    "definition": "اجرای دوبارهٔ evaluation set پس از هر تغییر در configuration، toolها یا model، برای یافتن رفتارهایی که پیش‌تر قبول می‌شدند و اکنون رد می‌شوند.",
+    "related": ["golden-set", "version-pinning", "failure-taxonomy"]
+  },
+  {
+    "id": "rubric",
+    "term": "Rubric",
+    "category": "evaluation",
+    "definition": "معیارهای صریح برای داوری یک خروجی یا trajectory؛ مانند پوشش، دقت ارجاع، رعایت constraints یا درستی escalation. rubric بازبینی را یکدست می‌کند.",
+    "related": ["reflection-loop", "evaluation-harness", "task-success-rate"]
+  },
+  {
+    "id": "task-success-rate",
+    "term": "Task success rate",
+    "category": "evaluation",
+    "definition": "سهم taskهای evaluation که به‌طور درست و در چارچوب constraints و budget کامل شده‌اند. آن را همراه با test set، نسخهٔ configuration و تفکیک خرابی‌ها گزارش کنید.",
+    "related": ["golden-set", "evaluation-harness", "rubric"]
+  },
+  {
+    "id": "failure-taxonomy",
+    "term": "Failure taxonomy",
+    "category": "evaluation",
+    "definition": "مجموعه‌ای پایدار از برچسب‌ها برای شیوه‌های شکست taskها (configuration، loop، memory، tool، coordination، deployment، evaluation)، تا بتوان patternها را شمرد و در ریشهٔ آن‌ها را اصلاح کرد.",
+    "related": ["observability", "regression-eval", "golden-set"]
+  },
+  {
+    "id": "mcp",
+    "term": "Model Context Protocol (MCP)",
+    "category": "ecosystem",
+    "definition": "پروتکل بازی برای عرضهٔ toolها، resourceها و promptها به برنامه‌های model از طریق رابطی استاندارد. یکپارچه‌سازی tool را ساده می‌کند، اما جای permissionها، sandbox یا evaluation را نمی‌گیرد.",
+    "related": ["tool", "skill"]
+  },
+  {
+    "id": "skill",
+    "term": "Skill",
+    "category": "ecosystem",
+    "definition": "بسته‌ای آماده و قابل استفادهٔ دوباره از instructionها و دارایی‌های اختیاری که agent می‌تواند برای taskی خاص load کند. skillها دانش تخصصی را سازمان می‌دهند، اما همچنان به دامنهٔ روشن و verification نیاز دارند.",
+    "related": ["agent-configuration-file", "mcp", "tool"]
+  }
+]

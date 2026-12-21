@@ -1,0 +1,313 @@
+---
+num: 2
+slug: core-loop-designs
+minutes: 55
+title: "طراحی loopهای اصلی"
+shortTitle: "طراحی loopهای اصلی"
+summary: "انتخاب control flow پیرامون model: patternهای reactive loop، plan-then-execute، interleaved reasoning، reflection و human-in-the-loop — و trade-offهای آن‌ها."
+objectives:
+  - "پنج طرح اصلی loop را توصیف کنید و بگویید هر یک چه زمانی یک پیش‌فرض معقول است."
+  - "آن‌ها را از نظر latency، cost، reliability و پیچیدگی پیاده‌سازی مقایسه کنید."
+  - "failure modeهای خاص هر loop و stop conditionهایی را که آن‌ها را مهار می‌کنند، بشناسید."
+  - "توضیح دهید چگونه انتخاب‌های configuration برخی loopها را آسان و برخی دیگر را شکننده می‌کند."
+quiz:
+  - id: q1
+    prompt: "کدام طرح loop معمولاً بهترین پیش‌فرض برای یک agent است که کار toolمحور بازپایان انجام می‌دهد و هر نتیجه تغییر می‌دهد که گام بعدی چه باید باشد؟"
+    options:
+      - "reactive loop بدون پیگیری state"
+      - "interleaved reasoning و استفاده از tool، همراه با step و cost budget"
+      - "plan-then-execute بدون replan trigger"
+      - "یک گذر reflection واحد روی حدس اولیه"
+    answer: 1
+    explain: "interleaved reasoning به agent اجازه می‌دهد پس از هر observation واقعی دوباره تصمیم بگیرد؛ این ویژگی وقتی نتیجه‌های tool گام بعدی بهینه را تغییر می‌دهند ضروری است. با این حال همچنان به budgetها و stop conditionها نیاز دارد تا کرانمند بماند."
+  - id: q2
+    prompt: "ریسک اصلی reliability در یک loop از نوع plan-then-execute در یک environment در حال تغییر چیست؟"
+    options:
+      - "همیشه بیشتر از یک loop interleaved توکن مصرف می‌کند"
+      - "اصلاً نمی‌تواند tool را call کند"
+      - "plan با تغییر شرایط کهنه می‌شود و agent همچنان آن را اجرا می‌کند مگر آنکه یک replan trigger فعال شود"
+      - "خروجی deterministic را تضمین می‌کند"
+    answer: 2
+    explain: "plan-then-execute کارآمد است چون از ابتدا تعهد می‌کند. همین تعهد نقطهٔ ضعف آن است: بدون checkpointها و replan triggerهای صریح، ممکن است به پیروی از planی ادامه دهد که بر فرض‌های کهنه بنا شده است."
+  - id: q3
+    label: "سناریوی کاربردی"
+    prompt: "یک agent بازرسی گزارشی را پیش‌نویس می‌کند و سپس از یک model call دوم می‌خواهد آن را در برابر یک coverage rubric نقد کند و بعد اصلاح کند. این کار را تا سه بار تکرار می‌کند و اگر یک validator گزارش را بپذیرد زودتر متوقف می‌شود. این چه patternی است و چه چیزی آن را به‌خوبی کرانمند می‌کند؟"
+    options:
+      - "یک reflection loop با hard cap تکرار و یک بررسی پذیرش بیرونی"
+      - "یک reactive loop محض بدون stopping rule"
+      - "یک peer swarm چند-agent با debate بی‌کران"
+      - "یک plan-then-execute loop که هرگز replan نمی‌کند"
+    answer: 0
+    explain: "draft–critique–revise یک reflection loop است. سقف تکرار و validator به آن کران و معیار پذیرش قابل بررسی می‌دهند که مانع polishing بی‌پایان و self-praise بی‌پشتوانه می‌شود."
+---
+
+configuration به model می‌گوید چه نوع کارگری است. **طراحی loop** به آن می‌گوید کار میان observationها چگونه پیش می‌رود: چه زمانی plan می‌کند، چه زمانی action انجام می‌دهد، چه زمانی خود را بررسی می‌کند و چه زمانی یک انسان را وارد می‌کند.
+
+همان model و تقریباً همان agent configuration file می‌توانند بسته به loopی که دورشان را گرفته، سیستم‌های بسیار متفاوتی تولید کنند. یک reactive loop ممکن است یک بازرسی روتین را ارزان تمام کند یا در دایره‌ها سرگردان شود. یک plan-then-execute loop ممکن است کاری قابل پیش‌بینی را در یک گذر کامل کند یا با اطمینان از کنار یک شرط تغییر‌یافته بگذرد. بیشترین دستاوردهای reliability — و بیشترین costهای از کنترل خارج‌شده — در همین loop زندگی می‌کنند.
+
+## هر loop چه چیزی را مشترک دارد
+
+هر agent loop نسخه‌ای از همین چرخه را تکرار می‌کند:
+
+1. **Observe** — state کنونی را بخوان (task، environment، آخرین tool result).
+2. **Decide** — action بعدی چیست (به‌صراحت یا به‌طور ضمنی، در متن تولیدشده یا structured output).
+3. **Act** — از طریق یک tool یا پاسخ نهایی.
+4. **Evaluate** — پیشرفت را در برابر stop conditionها و budgetها بسنج.
+
+پنج pattern زیر در این تفاوت دارند که planning، verification و قضاوت انسانی *کجا*ی این چرخه قرار می‌گیرند. آن‌ها building blockاند، نه ایدئولوژی؛ production systemها اغلب آن‌ها را ترکیب می‌کنند.
+
+## reactive loop
+
+<LoopDiagram pattern="reactive" />
+
+یک <Term id="reactive-loop">reactive loop</Term> action بعدی را از آخرین observation و هر state فشرده‌ای که در دسترس باشد انتخاب می‌کند. plan چندمرحله‌ای نگه نمی‌دارد. یک نقطه را می‌بیند، دوربین را حرکت می‌دهد، تصویری می‌گیرد، یافته‌ای ثبت می‌کند و به آیتم بعدی نگاه می‌کند.
+
+**چه زمانی خوب کار می‌کند**
+
+- task یک واکنش کوتاه و به‌خوبی کرانمند با triggerهای روشن است.
+- environment پایدار است و action درست برای هر observation واضح است.
+- latency اهمیت دارد و یک نوبت ارزان‌تر از بهینه‌سازی کلی ارزشمندتر است.
+- یک controller یا workflow بیرونی از قبل stepها را مرتب کرده است؛ model فقط هر بار یک تصمیم محلی را بر عهده می‌گیرد.
+
+**کجا شکست می‌خورد**
+
+- **کوته‌بینی (Myopia).** ممکن است همان نقطه را دوباره بررسی کند یا نقطه‌ای بازدید‌نشده را از دست بدهد، چون چیزی coverage کلی را ردیابی نمی‌کند.
+- **نوسان (Thrashing).** تغییرات کوچک و نویزی در observationها می‌تواند action انتخاب‌شده را به این سو و آن سو بپراند.
+- **نبود recovery plan.** وقتی یک action شکست می‌خورد، یک reactive agent محض ممکن است همان حرکت را دوباره امتحان کند، مگر آنکه state شکست را ثبت کند.
+
+<Note>
+
+reactive به معنای «بی‌state» نیست. حتی یک reactive loop می‌تواند فهرست صریح coverage را از external memory بخواند (فصل ۳). بخش «reactive» به نبود look-ahead planning اشاره دارد، نه به نبود state.
+
+</Note>
+
+AeroInspect می‌تواند برای یک نقطهٔ واحد با instrumentation خوب از یک reactive loop استفاده کند، یا به‌عنوان inner step یک planner بزرگ‌تر. استفاده از آن برای یک بازرسی کامل هشت‌نقطه‌ای که تنها stateاش conversation transcript باشد، همان راهی است که به نقطه‌های ردشده و عکس‌های تکراری می‌رسد.
+
+## plan-then-execute
+
+<LoopDiagram pattern="plan" />
+
+یک <Term id="plan-then-execute">plan-then-execute</Term> loop از پیش به یک توالی مرتب از stepها متعهد می‌شود و سپس آن‌ها را اجرا می‌کند و معمولاً تنها وقتی برای replan متوقف می‌کند که یک trigger تعریف‌شده فعال شود. خود plan ممکن است توسط model تولید شود، از یک template انتخاب شود یا توسط انسان نوشته شود.
+
+**چه زمانی خوب کار می‌کند**
+
+- workflow قابل پیش‌بینی است: solver A را اجرا کن، convergence را بررسی کن، post-processing را اجرا کن، نتیجه‌ها را export کن.
+- up-front planning به انسان اجازه می‌دهد plan را پیش از انجام هر actionی مرور و تأیید کند.
+- stepها پرهزینه یا rate-limitedاند، پس پرهیز از replanning در هر step زمان و پول صرفه‌جویی می‌کند.
+- plan را می‌توان checkpoint کرد و پس از یک crash از همان‌جا ادامه داد.
+
+**کجا شکست می‌خورد**
+
+- **planهای کهنه.** جهان پس از step دوم تغییر کرد؛ plan همچنان فرض‌های قدیمی را می‌پذیرد.
+- **امکان‌پذیری توهمی (Hallucinated feasibility).** model ممکن است stepی را plan کند که هیچ toolی نمی‌تواند انجام دهد یا یک limit را نقض می‌کند.
+- **خطای انباشتی (Compounding error).** یک فرض نادرست در step یک به بقیهٔ توالی سرایت می‌کند، چون کسی دوباره بررسی نکرده است.
+- **plan inertia.** بدون یک replan trigger صریح، agent با plan طوری رفتار می‌کند که گویی مقدس است، حتی وقتی observationها آن را نقض می‌کنند.
+
+<Checklist
+  id="ch2-plan-guards"
+  title="guardrailهای plan-then-execute"
+  items={[
+    "plan پیش از اجرا در برابر toolها و budgetهای در دسترس validate می‌شود",
+    "هر step پیش از رفتن به step بعد یک verification check دارد",
+    "replan triggerهای صریح تعریف شده‌اند (بررسی ناموفق، observation غیرمنتظره، شواهد جدید)",
+    "پیشرفت checkpoint می‌شود تا یک crash کل plan را از نو شروع نکند",
+    "replanning سقف تکرار خود را دارد"
+  ]}
+/>
+
+در AeroInspect، یک plan-then-execute loop بیرونی برای مسیر بازرسی سودمند است: ترتیبی کارآمد روی نقطه‌های الزامی plan کنید، سپس هر نقطه را بازرسی کنید. اجرای یک نقطه خودش می‌تواند از یک interleaved loop استفاده کند. اگر دوربین نتواند به نقطه‌ای برسد، این یک replan trigger است، نه دلیلی برای رد کردن خاموش آن نقطه.
+
+## interleaved reasoning و toolها
+
+<LoopDiagram pattern="interleaved" />
+
+یک <Term id="interleaved-reasoning">interleaved reasoning</Term> loop میان reasoning دربارهٔ step بعدی، یک tool call، خواندن نتیجه و reasoning دوباره جابه‌جا می‌شود. در ادبیات این را <Term id="re-act">ReAct</Term> می‌بینید — کوته‌نوشتِ reason به‌علاوهٔ act. این مهم‌ترین پیش‌فرض مدرن برای agentهایی است که taskهای بازپایان را با tool حل می‌کنند.
+
+هر نوبت تقریباً چنین به نظر می‌رسد:
+
+- state کنونی و آخرین observation را بخوانید.
+- از میان toolهای در دسترس، سودمندترین action بعدی را تصمیم بگیرید.
+- یک tool call با آرگومان‌های مشخص emit کنید.
+- یک observation واقعی دریافت کنید: امتیاز تصویر، باقی‌ماندهٔ solver، یک خطا.
+- working state را به‌روزرسانی کنید و دوباره تصمیم بگیرید.
+
+**چرا قدرتمند است**
+
+- تصمیم‌ها بر شواهد تازه استوارند، نه بر یک plan خوش‌بینانه.
+- agent می‌تواند از خطاها بازیابی کند، tool دیگری انتخاب کند یا درخواست کمک کند.
+- با تنوع کنار می‌آید: نوع نقص جدید، هشدار غیرمنتظرهٔ simulator، سابقهٔ گم‌شده.
+
+**هزینه‌اش چیست**
+
+- model callهای بیشتر به‌ازای هر task ← latency و token cost بالاتر.
+- فرصت‌های بیشتر برای loop زدن، تکرار tool callهای ناموفق یا دنبال کردن observationهای بی‌ربط.
+- جریان observation می‌تواند context را سیل‌آسا پر کند اگر tool outputها compact نشوند.
+- reasoning نوشتاری متن تولیدشده است، نه روزنه‌ای تضمین‌شده به محاسبهٔ واقعی model. یک rationale قانع‌کننده هنوز می‌تواند actionی نادرست را توجیه کند.
+
+<KeyIdea>
+
+interleaved reasoning پیش‌فرض درست است وقتی action بعدی به آن بستگی دارد که action پیشین چه چیزی آشکار کرد. آن را با **step و cost budgetهای سخت**، <Term id="stop-condition">stop condition</Term>های صریح و observationهای فشرده جفت کنید. متن reasoning یک کمک‌کنندهٔ planning است، نه شاهد درستی — تنها observationها و checkها شاهدند.
+
+</KeyIdea>
+
+برای AeroInspect، بازرسی هر نقطه به‌طور طبیعی interleaved است: دوربین را حرکت بده، تصویر بگیر، کیفیت تصویر را ببین، شاید دوباره تصویر بگیر یا به exposure دیگری برو، سپس نقص را تخمین بزن، سپس یافته را ثبت کن. agent نباید نابینا هر هشت تصویر را پیش از دیدن نتیجهٔ اول بگیرد، چون یک gimbal move ناموفق در نقطهٔ دوم ممکن است راهبرد دیگری را بطلبد.
+
+<Pitfall>
+
+**نگذارید reasoning trace به data store تبدیل شود.** وسوسه‌انگیز است که بگذارید agent با نوشتن دربارهٔ کارهایی که کرده در thinking خود آن‌ها را «به یاد آورد». context compaction آن روایت را پاک یا تحریف می‌کند. coverage، یافته‌ها و failureها باید در external state صریحی باشند که runtime می‌تواند دوباره بخواند.
+
+</Pitfall>
+
+## reflection و critique loopها
+
+<LoopDiagram pattern="reflection" />
+
+<Term id="reflection">reflection</Term> حرکت کلی بررسی یک draft یا تصمیم و اصلاح آن است. یک <Term id="reflection-loop">reflection loop</Term> این کار را نظام‌مند می‌کند: یک draft تولید کن، آن را در برابر criteria نقد کن، اصلاح کن و تا پذیرش یا hard cap تکرار کن. critique می‌تواند از همان model، یک model call جداگانه، deterministic validatorها، testها یا یک بازبین انسانی بیاید.
+
+**چه زمانی خوب کار می‌کند**
+
+- کیفیت را می‌توان در برابر criteria صریح بررسی کرد: schema validation، coverage checklist، numeric toleranceها، testها، یک rubric.
+- draft اول ارزان است و بخش پرهزینه گرفتن اشتباه‌ها پیش از release است.
+- revision نقص‌های مشخص را بهبود می‌دهد، نه بازنویسی بی‌پایان.
+
+**کجا شکست می‌خورد**
+
+- **self-confirmation.** پرسیدن از همان model برای «کارت را بررسی کن» بدون شواهد بیرونی اغلب reassurance تولید می‌کند، نه detection خطا.
+- **polishing بی‌پایان.** بدون cap و acceptance test، loop می‌تواند تا ابد revise کند یا میان دو نسخه نوسان کند.
+- **goal drift.** یک critic متمرکز بر style می‌تواند agent را از requirement واقعی دور کند.
+- **cost amplification.** هر revision یک model call کامل یا نزدیک به کامل دیگر است.
+
+<Note>
+
+قابل‌اعتمادترین criticها **grounded** هستند: یک JSON schema validator، یک coverage checker، یک unit test suite، یک image quality metric، یا یک reviewer دوم که requirement اصلی را پیش چشم دارد. self-critique بی‌پشتوانه هنوز می‌تواند برای structure و وضوح سودمند باشد، اما آن را با verification اشتباه نگیرید. برای اینکه criteria را صریح کنید <Term id="rubric">rubric</Term> را ببینید.
+
+</Note>
+
+AeroInspect در نزدیکی پایان بازرسی از reflection استفاده می‌کند: report را draft کن، یک deterministic coverage و schema check اجرا کن، narrative را برای claimهای بی‌پشتوانه نقد کن، یک یا دو بار revise کن، سپس روی hard cap متوقف شو و اگر report هنوز validation را رد کرد، escalate کن.
+
+## patternهای human-in-the-loop
+
+یک pattern <Term id="human-in-the-loop">human-in-the-loop (HITL)</Term> یک انسان را در یک decision point معنادار قرار می‌دهد. یک pattern واحد نیست؛ اینکه gate را کجا بگذارید به risk، reversibility و latency بستگی دارد.
+
+| pattern | چگونه کار می‌کند | مناسب برای | ریسک اصلی |
+| --- | --- | --- | --- |
+| Pre-action approval | agent یک action را پیشنهاد می‌دهد؛ انسان پیش از اجرا آن را تأیید می‌کند | نوشته‌های برگشت‌ناپذیر، motion commandها، تغییر maintenance recordها | کند؛ reviewerها اگر promptها پرنویز باشند rubber-stamp می‌کنند |
+| Post-draft review | agent یک draft را کامل می‌کند؛ انسان پیش از release آن را مرور می‌کند | reportها، recommendationها، planها پیش از اجرای پرهزینه | reviewerها بیش از حد به خروجی صیقلی اعتماد می‌کنند |
+| Exception escalation | agent خودمختار کار می‌کند؛ انسان فقط با triggerهای تعریف‌شده call می‌شود | taskهای روتین کرانمند با escalation ruleهای روشن | triggerهای بد failureهای بدیع را پنهان می‌کنند |
+| Sampling audit | agent خودمختار اجرا می‌شود؛ انسان نمونه‌ای از trajectoryها را audit می‌کند | workflowهای بالغ و قابل audit با خطای کم‌هزینه | مشکل‌ها ممکن است میان auditها کشف نشوند |
+
+<Term id="autonomy-level">autonomy level</Term> را باید برای هر action class جداگانه انتخاب کرد، نه به‌عنوان یک slider کلی. AeroInspect ممکن است دوربین را حرکت دهد و تصاویر را خودمختار بگیرد، draft findingها را خودمختار بنویسد، اما برای هر escalationی که درخواست re-inspection می‌کند یا به یک maintenance record منتشرشده دست می‌زند تأیید یک supervisor را لازم داشته باشد. این قابل دفاع‌تر از این است که «agent یا خودمختار است یا نیست».
+
+<Analogy>
+
+به **حالت‌های autopilot خلبان** فکر کنید. autopilot می‌تواند altitude را نگه دارد در حالی که خلبان نظارت می‌کند؛ این اختیار را ندارد که خودبه‌خود تصمیم بگیرد در مه فرود بیاید یا از checklist بگذرد. هر function سطح authority متفاوتی دارد چون پیامدها متفاوت‌اند. toolهای یک agent را نیز باید به همین شکل سیم‌کشی کرد.
+
+</Analogy>
+
+## مقایسهٔ trade-offها
+
+جدول یک نقطهٔ شروع است، نه قانون طبیعت. «reliability» همیشه به environment و کیفیت toolها، configuration و evaluation بستگی دارد.
+
+| pattern | latency | cost | reliability در شرایط مناسب | پیچیدگی | بهترین برای | از آن پرهیز کنید وقتی |
+| --- | --- | --- | --- | --- | --- | --- |
+| Reactive | کم | کم | برای واکنش‌های محلی ساده خوب؛ برای coverage کلی ضعیف | کم | single-step triage، triggerهای پایدار، inner loop زیر یک workflow | multi-step taskها با dependency یا global constraint |
+| Plan-then-execute | از ابتدا متوسط، به‌ازای هر step کم | کم تا متوسط | برای workflowهای قابل پیش‌بینی بالا؛ در برابر تغییر شکننده | متوسط | procedureهای شناخته‌شده، planهای تأییدشده توسط انسان، batch jobها | environment نوسان‌دار است یا feasibility plan نامطمئن است |
+| Interleaved reasoning + tools | متوسط تا زیاد | متوسط تا زیاد | با boundها و observationهای خوب بالا؛ بدون آن‌ها مستعد loop زدن | متوسط | کار toolمحور بازپایان، debugging، بازرسی، راه‌اندازی simulation | مسیرهای سختِ کم‌latency یا budgetهای بسیار تنگ بدون راهنمایی |
+| Reflection / critique | به‌ازای هر revision زیاد | زیاد | وقتی criticها grounded باشند بالا؛ به‌عنوان self-praise ضعیف | متوسط | draft کردن report، انطباق با schema/checklist، polishing خروجی | taskهای ذهنی بدون criteria قابل بررسی؛ loop capهای بازپایان |
+| Human-in-the-loop | زمان انتظار انسان را اضافه می‌کند | توجه انسان گران است | برای ریسک‌های gated بسیار بالا؛ rubber-stamping آن را تضعیف می‌کند | متوسط تا زیاد | نوشته‌های برگشت‌ناپذیر، stepهای safety-critical، escalation | actionهای پرحجم و کم‌ریسک که gateها در آن‌ها به نویز تبدیل می‌شوند |
+
+## انتخاب یک طرح
+
+این پرسش‌ها را به ترتیب بپرسید. نخستین پرسش‌هایی که واقعاً محدودیت ایجاد می‌کنند باید انتخاب را هدایت کنند.
+
+1. **هزینهٔ یک action نادرست چیست؟** اگر برگشت‌ناپذیر یا مرتبط با ایمنی است، صرف‌نظر از سبک loop، یک gate یا <Term id="dry-run">dry run</Term> اضافه کنید.
+2. **آیا step بعدی به آنچه آخرین action برمی‌گرداند بستگی دارد؟** اگر بله، interleaved reasoning پیش‌فرض طبیعی است. اگر نه، plan-then-execute یا یک deterministic workflow ممکن است ساده‌تر باشد.
+3. **آیا workflow قابل پیش‌بینی و تکرارپذیر است؟** اگر بله، یک plan — یا حتی یک workflow ساده بدون LLM در مسیر کنترل — می‌تواند ارزان‌تر و قابل‌اعتمادتر از یک loop باز باشد.
+4. **آیا کیفیت را می‌توان به‌طور خودکار بررسی کرد؟** اگر بله، یک reflection step کرانمند با یک grounded validator اضافه کنید. اگر نه، به جای self-critique به escalation یا مرور انسانی تکیه کنید.
+5. **محدودیت‌های latency و cost چیست؟** budgetها را پیش از انتخاب تعیین کنید؛ patternی که در budget جا نشود نامزد نیست.
+6. **آیا می‌توانیم آن را observe و متوقف کنیم؟** هر loop به <Term id="stop-condition">stop condition</Term>ها، logها و راهی برای پایان دادن به runهای گیرکرده نیاز دارد.
+
+<KeyIdea>
+
+loopهای production معمولاً **لایه‌ای** هستند، نه تک‌patternی. شکل مقاوم رایج چنین است: مسیر بیرونی را plan کن ← reasoning و toolها را در هر step interleave کن ← خروجی نهایی را در برابر یک rubric reflect کن ← پیش از یک release برگشت‌ناپذیر تأیید انسانی را لازم کن. هر لایه budget و exit condition خود را دارد.
+
+</KeyIdea>
+
+برای AeroInspect، یک طرح ترکیبی قابل دفاع چنین به نظر می‌رسد:
+
+- **plan-then-execute بیرونی:** مسیری روی نقطه‌های الزامی بسازید و validate کنید؛ اگر نقطه‌ای دست‌نیافتنی شد یا شواهد جدید اولویت را تغییر داد، replan کنید.
+- **interleaved loop درونی:** برای هر نقطه، حرکت کن، تصویر بگیر، نتیجه را بازرسی کن و تصمیم بگیر با exposure تنظیم‌شده دوباره تلاش کنی یا نتیجه را ثبت کنی.
+- **reflection کرانمند:** بررسی‌های schema و coverage را روی report اجرا کنید، claimهای بی‌پشتوانه را نقد کنید و حداکثر دو بار revise کنید.
+- **gate انسانی:** findingهای نامطمئن یا coverage ناقص را escalate کنید؛ هرگز بدون تأیید در maintenance recordهای منتشرشده ننویسید.
+
+## configuration چگونه رفتار loop را شکل می‌دهد
+
+طراحی loop فقط کد نیست. agent configuration file یک policy را اعلام می‌کند که loop را ایمن یا شکننده می‌کند.
+
+| loop policy | configuration باید بگوید | اگر حذف شود چه اشتباهی رخ می‌دهد |
+| --- | --- | --- |
+| Replan triggerها | کدام observationها plan را باطل می‌کنند و چند replan مجاز است | plan inertia پس از تغییر جهان |
+| Step و cost budgetها | حداکثر tool call، زمان و token spend به‌ازای هر task | interleaved loopهای از کنترل خارج‌شده |
+| Tool retry policy | چند بار یک call ناموفق دوباره امتحان شود و چه زمانی راهبرد عوض شود | failureهای یکسان مکرر |
+| Reflection criteria | کدام validator یا rubric پذیرش را تعریف می‌کند و حداکثر revisionها چیست | polishing بی‌پایان یا critique خودتأییدکننده |
+| Autonomy و approvalها | کدام actionها تأیید انسانی لازم دارند و کدام می‌توانند خودکار اجرا شوند | یا نوشته‌های بی‌ملاحظه یا approval spam بی‌فایده |
+| Escalation format | هنگام handoff چه شواهد و خلاصه‌ای ضمیمه شود | انسان‌ها نمی‌توانند بر اساس alertهای مبهم عمل کنند |
+| Memory writeها | چه زمانی state به‌طور بیرونی به‌روزرسانی می‌شود و چه چیزی از compaction جان به سلامت می‌برد | agent پیشرفتی را «به یاد می‌آورد» که هرگز ذخیره نشده بود |
+
+این‌گونه دو انتخاب متفاوت loop تغییر می‌دهند که همان منطق AeroInspect در configuration خود بر چه چیزی تأکید کند.
+
+<CompareToggle labels={["Policy برای مسیر plan-then-execute", "Policy برای کار interleaved هر نقطه"]} ariaLabel="مقایسهٔ loop policyها در configuration" start={0}>
+
+<div slot="a">
+
+```markdown
+## Route planning
+- Build a route covering all required points before moving the camera.
+- Validate each planned move against reachability and step budget.
+- Replan once if a planned move fails or a new point is required.
+- Record the approved route in inspection_state.json before execution.
+```
+
+plan قرارداد است. verification در زمان planning و در مرز هر step رخ می‌دهد؛ replanning استثناست.
+
+</div>
+
+<div slot="b">
+
+```markdown
+## Per-point inspection
+- For each point, decide the next tool call from the latest observation.
+- Move the camera, capture, and inspect image quality before estimating defects.
+- Retry a failed call at most twice with changed arguments; then escalate.
+- Stop after 4 tool calls for one point and record an "incomplete" status.
+```
+
+تصمیم محلی و evidence-driven است. budget و retry rule همان چیزی هستند که مانع تبدیل انعطاف به loop می‌شوند.
+
+</div>
+
+</CompareToggle>
+
+<Diagnose
+  label="این خرابی را تشخیص دهید"
+  title="دوربینی که مدام دوباره تلاش می‌کرد"
+  code={`step 1: capture_image("P2") -> ERROR camera_busy
+step 2: capture_image("P2") -> ERROR camera_busy
+step 3: capture_image("P2") -> ERROR camera_busy
+step 4: capture_image("P2") -> ERROR camera_busy
+step 5: capture_image("P2") -> ERROR camera_busy
+... (budget exhausted)`}
+  prompt="agent interleaved بازرسی همان tool call ناموفق دوربین را تا جایی که step budget تمام شد دوباره امتحان می‌کرد. کدام تغییر مسئلهٔ اصلی طراحی را برطرف می‌کند، نه فقط نشانه را؟"
+  options={[
+    "افزایش step budget کل تا دوربین شانس‌های بیشتری داشته باشد",
+    "افزودن retry policy به configuration و اعمال یک retry/error limit برای هر نقطه در loop controller",
+    "حذف گزارش خطای camera_busy از tool",
+    "تغییر کل سیستم به یک reactive loop محض"
+  ]}
+  answer={1}
+  explain="loop فاقد retry policy و hard cap برای failureهای مکرر بود. اعمال یک limit در controller و گفتن به model که چگونه پاسخ دهد (تغییر راهبرد یا escalation) نوسان را متوقف می‌کند؛ بالا بردن budget فقط باعث می‌شود کندتر شکست بخورد."
+/>
+
+## خلاصهٔ فصل
+
+طراحی loop تعیین می‌کند agent نوبت بعدی‌اش را چگونه بگذراند: واکنش به آخرین observation، پیروی از یک plan، interleave کردن reasoning با toolها، بررسی draft خود، یا توقف برای یک انسان. loopهای reactive و planned در شرایط پایدار ارزان و قابل پیش‌بینی‌اند. loopهای interleaved پیش‌فرض انعطاف‌پذیر برای کار toolمحور بازپایان‌اند، به شرطی که budgetها، retry policyها و stop conditionها داشته باشند. reflection وقتی criteria قابل بررسی باشند کمک می‌کند. gateهای انسانی جایی قرار می‌گیرند که خطاها پرهزینه یا برگشت‌ناپذیر باشند. در عمل، آن‌ها را عامدانه ترکیب کنید — و loop policy را در agent file ثبت کنید تا model بداند guardrailها کجا هستند، حتی اگر runtime باید آن‌ها را اعمال کند.

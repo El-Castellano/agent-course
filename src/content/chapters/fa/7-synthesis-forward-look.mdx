@@ -1,0 +1,195 @@
+---
+num: 7
+slug: synthesis-forward-look
+minutes: 15
+title: "جمع‌بندی و نگاه به آینده"
+shortTitle: "جمع‌بندی و نگاه به آینده"
+summary: "لایه‌ها را در یک architecture قابل دفاع گرد آورید، پرسش‌های بازبینی design را که architectureهای ضعیف را آشکار می‌کنند تمرین کنید، و آنچه در agent systemها در حال تغییر است را از آنچه تغییر نمی‌کند جدا کنید."
+objectives:
+  - "configuration، loop design، memory، deployment و evaluation را در یک توصیف واحد از architecture گرد آورید."
+  - "یک بازبینی design از یک agentic system را با مجموعه‌ای فشرده از پرسش‌های مهندسی انجام دهید."
+  - "توصیف کنید که protocolها و standardهایی مانند MCP و skillها کجا integration cost را کاهش می‌دهند — و کجا نمی‌دهند."
+  - "تشخیص دهید کدام practiceها با بهبود modelها احتمالاً پایدار می‌مانند و کدام‌ها شرط‌بندی روی limitهای کنونی هستند."
+quiz:
+  - id: q1
+    prompt: "سند design یک تیم می‌گوید: «system prompt حرکت دوربین توسط agent به بیرون از approved inspection volume را ممنوع می‌کند.» یک reviewer بعدی باید چه چیزی را درخواست کند؟"
+    options:
+      - "یک system prompt طولانی‌تر که همان constraint را با تأکید بیشتری تکرار کند"
+      - "شواهدی که motion runtime، geofence را enforce می‌کند و commandهای خارج از volume را مستقل از انتخاب model رد می‌کند"
+      - "یک model دوم که پیش از اجرا حرکت‌های دوربین را بازبینی کند"
+      - "یادداشتی در واژه‌نامه که «approved inspection volume» را تعریف کند"
+    answer: 1
+    explain: "constraintهایی که باید با قطعیت برقرار بمانند به deterministic boundary تعلق دارند. prompt ممکن است به model یادآوری کند، اما reviewer باید نقطهٔ enforcement — motion controller یا tool runtime — و یک آزمون را ببیند که نشان دهد commandهای خارج از volume شکست می‌خورند."
+  - id: q2
+    prompt: "کدام شرط به‌روشنی‌ترین شکل، تقسیم یک agent تک‌نقشی و overloaded را به یک orchestrator به‌علاوهٔ specialistها توجیه می‌کند؟"
+    options:
+      - "توصیف task از واژهٔ «complex» استفاده می‌کند"
+      - "model این agent بیش از شش ماه قدمت دارد"
+      - "نقش‌های متمایز به toolsetهای متفاوت، permissionهای least privilege، context جداگانه و verification مستقل نیاز دارند"
+      - "تیم مایل است یک multi-agent architecture را در یک conference نمایش دهد"
+    answer: 2
+    explain: "ساختار multi-agent یک coordination overhead سازمانی است. زمانی ارزش خود را اثبات می‌کند که یک limit مشخص مانند context isolation، least privilege، parallelism یا independent verification را حل کند. صرفاً complexity، قدمت model یا ارزش نمایشی دلیل نیستند."
+  - id: q3
+    label: "سناریوی کاربردی"
+    prompt: "SimPilot شبیه‌سازی‌های سازه‌ای را اجرا می‌کند که هر یک چندین ساعت طول می‌کشند و باید در برابر restart و انتظار برای تأیید مهندس دوام بیاورند. کدام انتخاب architecture بیشترین تناسب را با این واقعیت دارد؟"
+    options:
+      - "یک model call واحد و long-running که تا رسیدن تأیید همه چیز را در context نگه می‌دارد"
+      - "یک agent بی‌state تک‌مرحله‌ای که در صورت شکست یک step از ابتدا شروع می‌کند"
+      - "task state ماندگار با checkpointها، toolهای دارای side effect به‌صورت idempotent، loopهای کران‌دار و approvalهای قابل trace"
+      - "یک مناظرهٔ peer نامحدود میان solver agentها برای رسیدن به consensus"
+    answer: 2
+    explain: "کار long-running در شکاف‌ها شکست می‌خورد: crashها، timeoutها، retryها و افراد با تأخیر. state ماندگار، toolهای idempotent، budgetها و یک مسیر approval قابل audit همان چیزهایی هستند که به سیستم اجازه می‌دهند به‌جای تکرار side effectها یا از دست دادن پیشرفت، با ایمنی resume کند."
+---
+
+تاکنون هر لایه از یک agentic system را به‌تنهایی دیده‌اید. این فصل پایانی آن‌ها را دوباره کنار هم می‌گذارد. هدف حفظ کردن یک reference architecture نیست؛ بلکه توانایی خواندن یا نوشتن یکی، دفاع از انتخاب‌ها و یافتن جاهایی است که یک روایت صیقل‌خورده یک control گمشده را پنهان می‌کند.
+
+## یک architecture، کنار هم
+
+این AeroInspect است به شکلی که پس از انجام کار فصل‌های پیشین به نظر می‌رسد. آن را به‌عنوان یک system واحد بخوانید، نه فهرستی از featureها.
+
+| لایه | انتخاب AeroInspect | مصنوعی که آن را ثبت می‌کند | محل enforcement آن | نشانه‌ای که از خرابی خبر می‌دهد |
+| --- | --- | --- | --- | --- |
+| Configuration | `aeroinspect.agent.md` v1.3: role، scope، non-goalها، toolها، memory policy، output contract، escalation، stop conditionها | فایل Markdown تحت version control | توسط runtime به‌عنوان instruction بارگذاری می‌شود؛ مانند کد بازبینی می‌شود | انتخاب نادرست tool، فیلد گمشده، scope drift |
+| Loop design | مسیر بیرونی plan-then-execute روی نقاط موردنیاز؛ <Term id="interleaved-reasoning">interleaved reasoning</Term> درونی و toolها برای هر نقطه؛ <Term id="reflection-loop">reflection</Term> کران‌دار روی گزارش | تنظیمات loop controller و بخش policy در agent file | controller سقف‌های step، retry، replan و revision را enforce می‌کند | tool callهای مکرر ناموفق، نقاط از قلم افتاده، revision متوقف‌شده |
+| Memory and state | `inspection_state.json` برای coverage؛ findingهای فقط-افزودنی؛ goal و coverage در سراسر compaction سنجاق‌شده | state schema و <Term id="memory-policy">memory policy</Term> | toolها مالک نوشتن state هستند؛ runtime هر context را مونتاژ می‌کند | نقاط تکراری، scope از دست رفته، findingهای غیرقابل trace |
+| Multi-agent | یک agent به‌طور پیش‌فرض؛ یک reviewer مستقل اختیاری برای گزارش تحت sign-off متعلق به انسان | handoff schema در صورت افزودن reviewer | orchestrator مالک acceptance است؛ reviewer دامنهٔ read-only دارد | بازبینی رفت‌وبرگشتی (ping-pong)، کار تکراری |
+| Deployment | Hybrid: toolهای محلی دوربین/state روی یک network محدود، model از طریق gateway ثبت‌شده | data-flow diagram و gateway policy | geofence در motion controller، tool allow-list، credentialهای scoped | تلاش خارج از volume، data egress بیرون از policy، budget overrun |
+| Operations | اجراهای checkpointدار، toolهای نوشتن idempotent، traceهای ساخت‌یافته با configuration hash و cost، rollout به‌صورت shadow deployment و canary release | trace store، rollout plan، changelog | budgetهای controller، approval workflow، rate limitهای gateway | رشد خاموش cost، findingهای تکراری پس از restart، incident غیرقابل بازتولید |
+| Evaluation | golden set نسخه‌بندی‌شده، بررسی‌های لایه‌ای، اجراهای regression evaluation، failure taxonomy، نمونهٔ human audit | کد evaluation harness، case fileها، گزارش regression | CI gate و بازبینی release | خرابی‌ای که هیچ آزمونی پیش‌بینی نکرده، یا metricی که بهبود می‌یابد در حالی که controlها ضعیف می‌شوند |
+
+<KeyIdea>
+
+یک architecture قابل دفاع آن نیست که چشمگیرترین model را دارد. architectureی است که در آن هر لایه یک artifact نام‌دار، یک enforcement point و یک failure signal دارد. اگر هر یک از این سه غایب باشد، design تمام نشده است.
+
+</KeyIdea>
+
+### یک inspection، سرتاسر
+
+یک اجرای واحد را در سراسر system گردهم‌آمده trace کنید:
+
+1. یک work order می‌رسد. runtime، task state را می‌سازد، goal سنجاق‌شده و نقاط موردنیاز را load می‌کند و یک trace با configuration hash منتشر می‌کند.
+2. loop بیرونی یک route را از نظر reachability و step budget اعتبارسنجی می‌کند. هر نقطه به یک task با budget خودش تبدیل می‌شود.
+3. برای هر نقطه، model دوربین را حرکت می‌دهد، تصویری ثبت می‌کند، observation فشرده را می‌خواند و تصمیم می‌گیرد که با exposure تنظیم‌شده retry کند یا نتیجه‌ای را ثبت کند. یک حرکت ردشده به‌صورت error بازگردانده می‌شود؛ retryها توسط controller محدود می‌شوند.
+4. پس از هر نقطه، runtime پوشش و هر finding را از طریق toolها می‌نویسد. byteهای تصویر هرگز به context وارد نمی‌شوند؛ فقط idها و scoreهای فشرده.
+5. پس از تکمیل route، یک validator قطعی coverage، schema و evidence linkها را بررسی می‌کند. یک pass critique کران‌دار می‌تواند روایت را اصلاح کند؛ اما نمی‌تواند findingی از خود بسازد.
+6. اگر coverage ناقص باشد یا findingی بیش از threshold نامطمئن باشد، agent با یک evidence package ساخت‌یافته escalation می‌دهد. یک انسان بازبینی و تصمیم‌گیری می‌کند.
+7. trace، cost و گزارش نهایی ذخیره می‌شوند. اگر اجرا در میانه راه crash کرده باشد، restart از checkpoint در نخستین نقطهٔ pending ادامه می‌یابد بدون تکرار findingها.
+
+<Analogy>
+
+به **dispatch release** یک هواپیما فکر کنید. هیچ سند یا شخص واحدی یک پرواز را ایمن نمی‌کند. maintenance log، برگهٔ weight-and-balance، جلسهٔ توجیهی weather، checklist و امضای captain هر یک یک failure متفاوت را پوشش می‌دهند. dispatch release یک system از records و authorityها است. یک agent architecture باید به همین روحیه قابل بازبینی باشد: هر control یک owner و یک record دارد و هیچ‌یک از آن‌ها با یک بند محکم در flight manual جایگزین نمی‌شود.
+
+</Analogy>
+
+## یک script بازبینی design
+
+این پرسش‌ها را دربارهٔ design خودتان یا دیگری به کار ببرید. پاسخ‌ها باید به artifactها اشاره کنند، نه به نظرها.
+
+1. **کار چیست و چه چیزی out of scope است؟** role، goal، non-goalها و output contract را درخواست کنید. اگر فقط در chat history زندگی می‌کنند، system هیچ configuration پایداری ندارد.
+2. **کدام behaviorها باید تضمین شوند و کجا enforce می‌شوند؟** هر «must never» را تا یک boundary بیرون از model trace کنید: permissionها، credentialهای scoped، interlockها، سقف‌های controller، validatorها، approvalها.
+3. **وقتی environment با plan مخالفت می‌کند، loop چه کار می‌کند؟** به دنبال replan triggerها، retry capها، error handling و escalation pathها بگردید.
+4. **state کجا زندگی می‌کند و پس از compaction یا crash چه اتفاقی می‌افتد؟** بپرسید کدام store مرجع است، پیشرفت چگونه نوشته می‌شود و restart چگونه بدون تکرار actionها resume می‌کند.
+5. **اشتباه‌های agent چه هزینه‌ای می‌توانند داشته باشند؟** blast radius را بررسی کنید: کدام writeها در دسترس‌اند، چه چیزی در sandbox اجرا می‌شود، چه چیزی به approval <Term id="human-in-the-loop">human-in-the-loop (HITL)</Term> نیاز دارد و آیا پیش‌فرض هنگام timeout یک توقف ایمن است.
+6. **چرا چندین agent وجود دارد؟** یک limit نام‌دار را طلب کنید — context isolation، least privilege، independent verification، parallelism — و شواهدی از coordination کران‌دار.
+7. **از کجا می‌دانید کار می‌کند و از کجا می‌دانید هنوز کار می‌کند؟** golden set، بررسی‌های constraint، regression process و یک خرابی اخیراً بازتولیدشده را بخواهید که به یک آزمون تبدیل شده است.
+8. **کدام version این نتیجه را تولید کرد؟** configuration hash، model version، tool versionها و cost را بخواهید. اگر پاسخ «latest» باشد، trace قابل بازبینی نیست.
+
+<Disclosure title="نشانه‌هایی که یک بازبینی design باید در آن‌ها آهسته شود" subtitle="به این عبارت‌ها گوش دهید — هر یک معمولاً لایه‌ای ناتمام را پنهان می‌کند">
+
+- **«prompt می‌گوید هرگز…»** — نقطهٔ enforcement را بیرون از model پیدا کنید.
+- **«معمولاً در demo کار می‌کند.»** — بپرسید کدام موارد سخت آزموده شده‌اند و demo چند بار تکرار شده است.
+- **«agent به خاطر می‌سپارد…»** — بپرسید کدام external store مرجع است و پس از compaction چه چیزی باقی می‌ماند.
+- **«orchestrator سایر agentها را coordinate می‌کند…»** — shared state schema، ownership، depth cap و total budget را بخواهید.
+- **«می‌توانیم همان API key نمونهٔ اولیه را دوباره استفاده کنیم.»** — دربارهٔ environment separation، least privilege و egress بپرسید.
+- **«ماه گذشته آزمون‌ها را اجرا کردیم.»** — بپرسید از آن زمان چه چیزی تغییر کرده و آیا model version هنوز به همان weightها resolve می‌شود.
+- **«آن error نادر است.»** — بپرسید آیا یک error نادر می‌تواند یک action برگشت‌ناپذیر انجام دهد و وقتی retry آن را تکرار می‌کند چه اتفاقی می‌افتد.
+
+</Disclosure>
+
+## استانداردها و interoperability
+
+اکوسیستم پیرامون agentها هنوز در حرکت است، اما چند convention در حال انجام کار واقعی هستند. دو مورد ارزش دانستن با نام را دارند.
+
+**<Term id="mcp">Model Context Protocol (MCP)</Term>** یک protocol باز برای عرضهٔ toolها و resourceها به model applicationها از طریق یک interface استاندارد است. پیش از آن، هر assistant product قالب plugin خودش را داشت و هر tool باید یک بار به ازای هر vendor wrap می‌شد. با یک interface مشترک، یک MCP server برای یک inspection image store یا یک solver job service می‌تواند در hostهای سازگار دوباره استفاده شود. آنچه MCP انجام **نمی‌دهد** تصمیم‌گیری درباره اینکه آیا یک capability باید به یک agent داده شود، یا enforce کردن اینکه آن capability به‌صورت ایمن استفاده می‌شود، است. Exposure به‌معنای دادن permission نیست: یک tool که از طریق MCP در دسترس است هنوز به credentialهای least privilege، بررسی‌های permission و audit logging در tool boundary نیاز دارد.
+
+**<Term id="skill">skill</Term>ها** بسته‌های instruction قابل load و نسخه‌بندی‌شده‌اند — معمولاً یک folder شامل یک `SKILL.md` و scriptها یا reference fileهای پشتیبان — که یک agent می‌تواند برحسب تقاضا load کند. آن‌ها یک مسئلهٔ عملی را حل می‌کنند: همه چیز به configuration همیشه‌فعال تعلق ندارد. یک core file کوتاه می‌تواند identity، scope، toolها و escalation را توصیف کند، در حالی که یک procedure تفصیلی برای «رسیدگی به یک repeating wing-root defect» یا «اجرای مجدد یک solver با تنظیمات mesh ریزتر» فقط وقتی مرتبط است load می‌شود. skillها همچنان به همان discipline فایل اصلی agent تکیه دارند: scope روشن، constraintهای صادقانه و enforcement در toolها. یک skill یک library card است، نه یک authority جدید.
+
+استانداردها integration cost را کاهش می‌دهند؛ جایگزین architecture نمی‌شوند. یک system با toolهای MCP و قفسه‌ای از skillها همچنان می‌تواند هیچ state policy، هیچ budget، یک write path باز و هیچ evaluation نداشته باشد. از standardها برای portable کردن مؤلفه‌ها استفاده کنید، سپس همان پرسش‌های بازبینی را بر systemی که از آن‌ها استفاده می‌کند اعمال کنید.
+
+## نگاهی به آینده — بدون هیاهو
+
+agent systemها به‌سرعت در حال تغییرند و برخی از engineering compromiseهای امروز شرط‌بندی روی limitهای کنونی modelها هستند. برخی شرط‌بندی‌ها به‌زودی کهنه به نظر می‌رسند. برخی دیگر احتمالاً باقی می‌مانند چون از ماهیت probabilistic systemهایی که در جهان action انجام می‌دهند سرچشمه می‌گیرند.
+
+### احتمالاً تغییر می‌کند
+
+- **Perception و input handling.** modelهای multimodal در خواندن تصاویر، plotها، نقشه‌ها، logها و sensor traceها همچنان بهتر می‌شوند. برخی toolهای تخصصی باریک — برای نمونه، یک defect classifier اختصاصی — ممکن است با یک general model دارای rubric خوب جایگزین شوند، یا ممکن است باقی بمانند چون ارزان‌تر، سریع‌تر، بهتر calibrated و مستقلاً verifiable هستند.
+- **Model choice و hosting.** frontier و frontier هزینه/کارایی جابه‌جا خواهد شد و modelهای مناسب برای local deployment، low-latency یا air-gapped deployment بهتر می‌شوند. این <Term id="version-pinning">version pinning</Term> و regression evaluation را مهم‌تر می‌کند، نه کم‌اهمیت‌تر.
+- **Protocolها و tool ecosystemها.** interfaceهایی مانند MCP، skillها و trace formatهای رایج، کار integration سفارشی را کاهش می‌دهند. انتظار داشته باشید tool reuse آسان‌تر شود و permission boundaryها همچنان مسئولیت شما بمانند.
+- **Long-horizon capability.** modelها در کار multi-step مستمر بهتر می‌شوند. برخی taskها که اکنون به scaffolding دقیقی نیاز دارند ممکن است سرانجام به آن کمتر نیاز داشته باشند. evaluation خوب به شما امکان می‌دهد تشخیص دهید کدام scaffolding دیگر ضروری نیست.
+
+### احتمالاً باقی می‌ماند
+
+- **model probabilistic است.** یک model بهتر errorهای کمتری می‌کند، نه هیچ errorی. requirementهایی با zero tolerance همچنان به enforcement قطعی در boundary نیاز دارند.
+- **context یک working set است.** context windowهای بزرگ‌تر، ریختن همه‌چیز در prompt را ایدهٔ خوبی نخواهند کرد. انتخاب state مرتبط، بازگرداندن observationهای فشرده و نگه داشتن حقیقت در external storeها engineering خوب باقی خواهند ماند.
+- **loopها به stop condition نیاز دارند.** هر systemی که بتواند toolها را مکرراً call کند به budgetها، retry policyها و escalation نیاز دارد. autonomy بدون bound یک feature نیست.
+- **state باید از گفتگو جان سالم به در ببرد.** crashing، compacting و resuming واقعیت‌های کار واقعی هستند؛ explicit external state و idempotent side effectها همچنان پاسخ هستند.
+- **evaluation یک feedback loop است.** چیزی را که measure نمی‌کنید نمی‌توانید improve دهید. golden setها، بررسی‌های constraint، traceها و failure classification از هر generation مشخصی از model عمر بیشتری خواهند داشت.
+- **انسان‌ها accountable هستند.** برای actionهای مرتبط با safety و برگشت‌ناپذیر، یک شخص یا یک سازمان accountable است. agent می‌تواند evidence و recommendationها را آماده کند؛ approval و record آن بخشی از system باقی می‌مانند.
+
+<KeyIdea>
+
+design را حول این که model امروز چقدر هوشمند است انجام ندهید. design را حول **اینکه چگونه اشتباه بودن آن را detect و contain خواهید کرد** انجام دهید و بخش‌هایی را که verification آن‌ها ارزان است مستقل از model نگه دارید. modelهای بهتر ceiling را بالا می‌برند؛ architecture floor را تعیین می‌کند.
+
+</KeyIdea>
+
+## Capstone: یک architecture brief یک‌صفحه‌ای
+
+یکی از مثال‌های جاری — یا یک system از کار خودتان — را انتخاب کنید و یک architecture brief یک‌صفحه‌ای بنویسید که کسی بتواند بدون خواندن این دوره آن را بازبینی کند. از practice pad زیر استفاده کنید؛ draft شما در مرورگرتان باقی می‌ماند.
+
+<PracticePad
+  id="ch7-architecture-brief"
+  prompt="یک architecture brief یک‌صفحه‌ای برای AeroInspect، ForgeFlow یا SimPilot بنویسید. برای هر لایه artifact، enforcement point و failure signal را نام ببرید و نخستین چیزی را که آزمون می‌کنید ذکر کنید."
+  placeholder={"System: …\nکار و non-goalها: …\nLoop: …\nState و memory policy: …\nDeployment و permissionها: …\nEvaluation: نخستین caseهای golden set و بررسی‌های constraint: …"}
+  rows={16}
+/>
+
+<Checklist
+  id="ch7-brief-check"
+  title="خودبازبینی brief"
+  items={[
+    "کار، non-goalها و output contract در چند جمله جا می‌شوند",
+    "هر «must never» یک enforcement point بیرون از model را نام می‌برد",
+    "loop بودجه‌ها، retry limitها، replan triggerها و stop conditionها را دارد",
+    "state مرجع، compaction ruleها و crash recovery صریح هستند",
+    "اگر چندین agent وجود دارد، هر یک برای یک limit نام‌دار وجود دارد و coordination کران‌دار است",
+    "data flowها، permissionها و approval gateها به‌طور مشخص توصیف شده‌اند",
+    "evaluation plan شامل task success، constraint compliance، cost و دست‌کم یک مورد سخت است",
+    "نخستین آزمونی که می‌نویسم نام‌گذاری شده و ریسکی‌ترین assumption را هدف می‌گیرد"
+  ]}
+/>
+
+<Disclosure title="نمونهٔ brief: SimPilot (orchestration شبیه‌سازی سازه‌ای)" subtitle="یک پاسخ معقول — آن را با پاسخ خود مقایسه کنید، اما پاسخ شما لازم نیست یکسان باشد">
+
+**System:** SimPilot، یک orchestrator برای structural simulation studyها.
+
+**کار و non-goalها:** آماده‌سازی، اجرا و verification شبیه‌سازی‌های سازه‌ای در برابر یک request، و بازگرداندن یک گزارش قابل trace. non-goalها: تغییر material allowableهای تأییدشده، صدور certification برای design، یا راه‌اندازی یک run بالاتر از declared cost limit بدون approval مهندس.
+
+**Configuration و roleها:** یک orchestrator مالک scope، manifestها، budgetها و final reporting است. specialistهای mesh، solver و results-review هر یک instructionهای محدود، یک toolset کوچک و یک output schema دارند. یک human reviewer اجراهایی را که در verification شکست می‌خورند یا از limitها فراتر می‌روند approval می‌کند.
+
+**Loop:** plan-then-execute برای study pipeline با validation پیش از execution؛ interleaved reasoning درون task هر specialist؛ bounded reflection توسط results reviewer در برابر معیارهای convergence و plausibility؛ replan یا escalation صریح هنگام mesh failure یا solver error مکرر.
+
+**State و memory:** `sim_manifest.json` برای task status، artifact idها، approvalها و budgetها مرجع است. هر specialist فقط task خود و idهای ارجاع‌شده را دریافت می‌کند؛ solver logها در run store باقی می‌مانند و برحسب تقاضا خوانده می‌شوند. checkpointها پس از هر pipeline step؛ restart از نخستین step ناتمام resume می‌کند و به jobهای موجود دوباره attach می‌شود.
+
+**Deployment و permissions:** simulation toolها و داده‌های محلی روی engineering network؛ model callها از طریق یک logged gateway. specialistها credentialهای محدودشدهٔ read/execute (scoped) دارند و نمی‌توانند material allowableها را تغییر دهند. solver submission از idempotency keyها استفاده می‌کند؛ callهای دارای side effect پس از crash reconcile می‌شوند. traceها شامل configuration hash، model version، tool versionها و cost هستند.
+
+**Evaluation:** یک golden set نسخه‌بندی‌شده از studyها — baseline همگرا، mesh quality failure، solver همگرانشونده، timeout-and-resume، نتیجهٔ غیرقابل باور که باید escalation شود، و یک request بالاتر از cost limit. بررسی‌ها acceptance گزارش سرتاسری، صفر write غیرمجاز، resubmission به‌صورت idempotent (بدون job تکراری)، escalation routing و cost به ازای هر study پذیرفته‌شده را پوشش می‌دهند. هر failure بازتولیدشده پیش از merge شدن fix وارد regression set می‌شود.
+
+**نخستین آزمون:** یک crash پس از solver submission اما پیش از status recording، برای تأیید اینکه restart به job موجود دوباره attach می‌شود و به‌جای آن یک job دوم submit نمی‌کند.
+
+</Disclosure>
+
+## سخن پایانی
+
+با یک تعریف آغاز کردید — یک model در یک environment که در یک loop action انجام می‌دهد — و با یک discipline پایان می‌دهید. این discipline آن است که انتخاب‌ها را explicit کنید، limitها را جایی بگذارید که code بتواند آن‌ها را نگه دارد، state را جایی نگه دارید که بتوان inspect کرد و هر تغییر را در برابر evidence داوری کنید. modelها همچنان تغییر خواهند کرد. configuration، loopها، memory، boundaryها، operations و evaluation راهی هستند که مهندسان با آن یک مؤلفهٔ در حال تغییر را به systemی تبدیل می‌کنند که دیگران بتوانند بر آن تکیه کنند.
+
+برای practice خودتان، هر وقت systemتان با نخستین failureهای واقعی روبه‌رو شد به فصل‌ها بازگردید. <Term id="failure-taxonomy">failure taxonomy</Term> و script بازبینی design برای استفاده‌اند، نه فقط برای خواندن. agent file را تحت version control نگه دارید، traceها را نگه دارید، golden set را صادق نگه دارید و deterministic boundary را همان‌جایی نگه دارید که بدترین پیامدهایتان در آن زندگی می‌کنند.

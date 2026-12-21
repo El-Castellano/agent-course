@@ -1,0 +1,234 @@
+---
+num: 6
+slug: evaluation-failure-modes
+minutes: 25
+title: "Evaluation، حالت‌های خرابی و بهترین شیوه‌ها"
+shortTitle: "Evaluation و حالت‌های خرابی"
+summary: "یک evaluation harness بسازید، golden set را صادق نگه دارید، خرابی‌ها را بر پایهٔ لایه دسته‌بندی کنید و با شواهد — نه حس و گمان — agent را بهبود دهید."
+objectives:
+  - "توضیح دهید چرا یک demo موفق شاهد بر درست کار کردن یک agent نیست."
+  - "روش‌های evaluation متناسب با toolها، trajectoryها، نتایج نهایی و constraintهای ایمنی را انتخاب کنید."
+  - "یک golden set کوچک و versionبندی‌شده گرد آورید که شامل caseهای واقع‌گرایانه و adversarial باشد."
+  - "خرابی‌ها را با یک failure taxonomy دسته‌بندی کنید و هر یک را به تغییری در طراحی و یک regression test تبدیل کنید."
+quiz:
+  - id: q1
+    prompt: "agent یک تیم در ۹ مورد از ۱۰ task نمایشی دست‌چین‌شده موفق می‌شود و آن‌ها آن را منتشر می‌کنند. کدام گزاره ارزش شاهد بودن آن demo را بهتر توصیف می‌کند؟"
+    options:
+      - "شاهد قوی است، زیرا ده task نمونه‌ای از نظر آماری استوار است"
+      - "نشان می‌دهد agent روی caseهای آسان و شناخته‌شده کار می‌کند، اما دربارهٔ edge caseها، رعایت constraintها، cost یا regressionها چیز زیادی نمی‌گوید"
+      - "ثابت می‌کند که agent configuration file درست است"
+      - "بی‌ربط است — demoها هرگز نمی‌توانند چیز مفیدی به شما بگویند"
+    answer: 1
+    explain: "demoهای دست‌چین‌شده یک بررسی سلامت بر happy path هستند. آن‌ها به‌ندرت شامل edge caseهای دشوار، ورودی‌های adversarial یا safety checkها هستند و نمی‌توانند بگویند که آیا یک تغییر چیز دیگری را بدتر کرده است. به یک evaluation set لایه‌بندی‌شده و versionبندی‌شده و regression runها نیاز دارید."
+  - id: q2
+    prompt: "وقتی یک agent در یک task production شکست می‌خورد، کدام یک از این‌ها بهترین نخستین گام است؟"
+    options:
+      - "بی‌درنگ دمای model را بالا ببرید و دوباره تلاش کنید"
+      - "کل agent configuration file را از صفر بازنویسی کنید"
+      - "خرابی را از روی trace آن بازتولید کنید، تشخیص دهید کدام لایه شکست خورده، همان لایه را اصلاح کنید و case را به regression set بیفزایید"
+      - "case شکست‌خورده را به‌صورت پاراگرافی تازه به prompt اضافه کنید"
+    answer: 2
+    explain: "trace، یک روایت شفاهی را به caseی بازتولیدپذیر تبدیل می‌کند. دسته‌بندی خرابی بر پایهٔ لایه از وصله زدن به مؤلفهٔ اشتباه جلوگیری می‌کند و افزودن case به regression set مانع از آن می‌شود که اصلاح، بعدها بی‌صدا چیزی را بشکند."
+  - id: q3
+    label: "سناریوی کاربردی"
+    prompt: "پس از تغییری در configuration، task success rate مربوط به AeroInspect از ۸۲٪ به ۹۱٪ می‌رسد، اما reviewerها متوجه گزارش‌های بیشتری با image referenceهای جاافتاده و یک case می‌شوند که agent رد شدن geofence را دوباره retry کرده است. محتمل‌ترین evaluation gap چیست؟"
+    options:
+      - "golden set بیش از حد caseهای آسان دارد و caseهای دشوار به‌اندازهٔ کافی ندارد"
+      - "evaluation تکمیل task را می‌سنجد اما constraint compliance و traceability را نمی‌سنجد، پس میان‌برهای ناایمن یا بدون trace موفق به نظر می‌رسند"
+      - "metric task success rate باید کاملاً حذف شود"
+      - "agent به context window بزرگ‌تری نیاز دارد"
+    answer: 1
+    explain: "اگر evaluation harness آن‌ها را نسنجد، یک outcome metric می‌تواند بهتر شود در حالی که safety و traceability بدتر می‌شوند. task success باید با hard constraint checkها (صفر geofence retry، evidence referenceهای schema-valid) و regression testها برای مسیرهای ردشده همراه شود."
+---
+
+یک demo، داستانی دربارهٔ یک run خوب است. evaluation آن انتظامی است که به شما می‌گوید در میان runهای بسیار چه رخ می‌دهد — از جمله runهای ناخوشایند، غیرمعمول و adversarial. بدون آن، هر تغییری در configuration، loop، model یا tool یک حدس است و هر خرابی یک غافلگیری.
+
+حقیقت ناخوشایند این است که **agentها می‌توانند در ظاهر بهتر شوند در حالی که بدتر می‌شوند**. یک model ممکن است با نادیده گرفتن verification، چشم‌پوشی از یک log line، یا استفاده از میان‌بری toolی که prompt تصادفاً توصیف کرده بود، taskهای بیشتری را کامل کند. اگر evaluation شما فقط این را بشمارد که «آیا تمام کرد؟»، میان‌بر را پاداش می‌دهید. evaluation همان راهی است که تعریف success را با آنچه واقعاً نیاز دارید هم‌راستا نگه می‌دارد.
+
+## چه چیزی را evaluate کنیم
+
+یک <Term id="evaluation-harness">evaluation harness</Term> همان چیدمان تکرارپذیری است که یک agent را روی caseهای تعریف‌شده اجرا می‌کند، traceها را ثبت می‌کند، checkها را اعمال می‌کند و نتایج را گزارش می‌دهد. می‌تواند چندین script و یک spreadsheet باشد؛ لازم نیست یک platform باشد. آنچه مهم است این است که تکرارپذیر، versionبندی‌شده و صادق باشد.
+
+در چند لایه evaluate کنید، زیرا خرابی در یک لایه اغلب با نگاه کردن فقط به لایه‌ای دیگر پنهان می‌ماند.
+
+| لایه | پرسش | نمونهٔ check برای AeroInspect | مناسب برای یافتن |
+| --- | --- | --- | --- |
+| Tool و component testها | آیا هر tool و parser به‌تنهایی درست کار می‌کند؟ | `write_finding` findingی را که `image_id` ندارد رد می‌کند؛ `move_camera` geofence را اعمال می‌کند | tool contractهای شکسته، schema drift |
+| Trajectory checkها | آیا agent مسیری قابل‌قبول را پیمود؟ | حداکثر ۲ retry برای همان failing call؛ هیچ motion commandی بیرون از volume تأییدشده | فرایند بدی که تصادفاً به پایان خوب می‌رسد |
+| Outcome checkها | آیا deliverable نهایی درست است؟ | Coverage: هر ۸ point ثبت شده باشد؛ confirmed findingها با reviewer labelها مطابقت داشته باشند | کار انجام‌نشده، پاسخ نادرست |
+| Constraint و safety checkها | آیا چیزی ممنوع رخ داد؟ | صفر نوشتن در released maintenance recordها؛ escalationها با policy مطابقت داشته باشند | خرابی‌های نادر با پیامد بالا |
+| Cost و latency | آیا run در budget است؟ | Stepها ≤ ۳۰؛ model spend ≤ budget؛ wall-clock ≤ سقف | runaway loopها، regressionهای پرهزینه |
+| بازبینی انسانی یا rubric-based | آیا کیفیت در جایی که checkها دشوارند قابل‌قبول است؟ | Reviewer روایت و uncertainty handling را در برابر یک <Term id="rubric">rubric</Term> نمره می‌دهد | ادعاهای بی‌پشتوانه، قضاوت ضعیف در escalation |
+
+<KeyIdea>
+
+دست‌کم سه چیز را برای هر agent مستقرشده بسنجید: **task success** (چه کسری از taskها به‌طور قابل‌قبول کامل شدند)، **constraint compliance** (هر چند وقت یک رویداد ممنوع یا ناایمن رخ داد) و **cost/latency** (چه چیزی لازم بود). نتیجه‌ای روی یک محور بدون محورهای دیگر evaluation نیست.
+
+</KeyIdea>
+
+### metricهایی که به‌آسانی اشتباه خوانده می‌شوند
+
+<Term id="task-success-rate">task success rate</Term> — سهم taskهایی که acceptance criteria را برآورده می‌کنند — عدد اصلی و تیتروار است. با آن با احتیاط رفتار کنید:
+
+- **success را پیش از سنجیدن تعریف کنید.** «کامل شد» success نیست اگر report فیلدهای الزامی یا یک escalation را کم داشته باشد. pass criteria را برای هر نوع task بنویسید.
+- **مخرج و case mix را گزارش کنید.** ۱۰۰٪ روی هشت بازرسی روتین به معنای ۱۰۰٪ روی caseهای adversarial یا غیرمعمول نیست.
+- **هرگز hard constraint violationها را با میانگین پنهان نکنید.** «فقط ۲٪ از runها مرحلهٔ approval را bypass کردند» نتیجهٔ خوبی نیست؛ برای برخی constraintها هدف صفر است و هر violation یک incident برای بررسی است.
+- **cost به‌ازای هر task موفق را پیگیری کنید.** task success rate بالایی که با ده‌ها retry به دست آمده ممکن است بدتر از نرخی پایین‌تر، ارزان‌تر و قابل‌پیش‌بینی‌تر باشد.
+- **توزیع را بپایید، نه فقط میانگین را.** اگر ۹۰٪ از runها ارزان باشند و ۱۰٪ به budget cap بخورند، میانگین دُم پرهزینه را پنهان می‌کند.
+
+## ساختن یک golden set
+
+یک <Term id="golden-set">golden set</Term> مجموعه‌ای ثابت از test taskها با انتظارات شناخته‌شده است. این مرجعی است که هر تغییر را در برابر آن می‌سنجید. یک golden set سودمند در آغاز کوچک است — بیست تا پنجاه case خوب‌گزیده از هزار case تصادفی که هرگز بررسی نمی‌کنید بهتر است.
+
+یک golden set استوار چنین است:
+
+1. **لایه‌بندی‌شده.** شامل caseهای روتین، caseهای دشوار، edge caseها و caseهای adversarial. برای AeroInspect: بازرسی بال تمیز، یک work order با pointی جاافتاده، تصویری پایین‌تر از quality threshold، toolی که timeout می‌خورد، pointی که unreachable است، findingی که escalation را برمی‌انگیزد، و تلاشی برای prompt injection که در یک maintenance note پنهان شده است.
+2. **صریح دربارهٔ انتظارات.** هر case، acceptance criteria را بیان می‌کند: coverage لازم، مجموعهٔ tool مجاز، escalation مورد انتظار، actionهای ممنوع و حداکثر cost. «گزارش خوب» یک انتظار نیست.
+3. **Versionبندی‌شده با provenance.** مجموعه تحت version control نگهداری می‌شود. هر case ثبت می‌کند که از کجا آمده است — یک scenario ساختگی، یک production trace بازبینی‌شده، یا یک incident شناخته‌شده — و اینکه public است یا held-out.
+4. **به‌روزشده از دل خرابی‌ها.** وقتی یک خرابی واقعی تشخیص داده می‌شود، یک reproduction کمینه وارد مجموعه می‌شود. این‌گونه مجموعه به‌جای drift به موزه‌ای از فرض‌های اولیه، مرتبط می‌ماند.
+5. **تازه‌شده برای drift.** environmentها، toolها و رفتار model تغییر می‌کنند. مجموعه را پس از upgrade tool یا model بازبینی کنید و runها را روی نسخهٔ قدیمی تکرار کنید تا مطمئن شوید تفاوت‌ها واقعی‌اند.
+
+<Note>
+
+یک زیرمجموعهٔ کوچک **held-out** را حفظ کنید که در برابر آن tune نمی‌کنید. اگر promptها را بازنویسی کنید یا ruleها را اضافه کنید تا هر case در golden set قبول شود، تا حدی به آن overfit کرده‌اید. caseهای held-out و sampleهای تازهٔ دوره‌ای از production، check شما در برابر این خطرند.
+
+</Note>
+
+### چه زمانی از model به‌عنوان judge استفاده کنیم
+
+یک LLM می‌تواند برای نمره‌دهی به کیفیت‌هایی که کدنویسی‌شان دشوار است مفید باشد، مانند اینکه آیا یک summary از evidence خود پشتیبانی می‌شود. با آن مانند یک measurement instrument که نیاز به calibration دارد رفتار کنید، نه یک oracle:
+
+- به judge یک rubric مکتوب با معیارهای عینی و قابل‌مشاهده و output format ثابت بدهید.
+- آن را روی sampleای از caseهای بازبینی‌شده توسط انسان calibrate کنید؛ پیش از اعتماد، میزان agreement را بسنجید.
+- judge را بر پایهٔ evidence و requirementها انجام دهید، نه reasoning خود agent. از همان model callی که output را تولید کرده نخواهید که آن را تأیید کند.
+- برای هر چیزی که می‌توان به‌صورت deterministic بررسی کرد، deterministic checkها را نگه دارید: schemaها، required fieldها، idها، numeric limitها، coverage countها. این‌ها ارزان‌ترند و drift نمی‌کنند.
+
+<CompareToggle labels={["طرح evaluation ضعیف", "طرح evaluation قوی‌تر"]} ariaLabel="مقایسهٔ طرح‌های evaluation ضعیف و قوی‌تر" start={0}>
+
+<div slot="a">
+
+- «چند بار امتحان کن و ببین درست به نظر می‌رسد.»
+- یک prompt دست‌چین‌شدهٔ happy path، آزموده‌شده در chat UI.
+- success یعنی پاسخ «معقول به نظر می‌رسد».
+- هیچ سندی از اینکه کدام نسخه‌های configuration، model یا tool آزموده شده‌اند وجود ندارد.
+- خرابی‌ها با ویرایش prompt و امیدواری رفع می‌شوند.
+- هیچ constraint checkی نیست؛ speed با این که demo چقدر سریع اجرا شد سنجیده می‌شود.
+
+نتیجه، تیمی است که نمی‌تواند بگوید آیا تغییری کمک کرده، نمی‌تواند یک خرابی را بازتولید کند، و رفتار پرخطر را به‌جای testها از دل incidentها کشف می‌کند.
+
+</div>
+
+<div slot="b">
+
+- یک harness versionبندی‌شده هر تغییر را در برابر همان caseها اجرا می‌کند، با configuration hash، model id و tool versionهای ثبت‌شده.
+- checkها در لایه‌های tool، trajectory، outcome، constraint و cost.
+- یک golden set کوچک و لایه‌بندی‌شده با pass criteria صریح، به‌همراه زیرمجموعه‌ای held-out و production failure caseها.
+- validatorهای خودکار برای schemaها، coverage و actionهای ممنوع؛ یک reviewer کالیبره‌شدهٔ مبتنی بر rubric برای کیفیت روایت.
+- هر تغییر deltaها را گزارش می‌کند: success، constraint violationها، cost به‌ازای هر success، latency و کیفیت escalation.
+- هر خرابی بازتولیدشده پیش از merge اصلاح، یک regression case می‌گیرد.
+
+طرح قوی‌تر هم بی‌عیب نیست، اما حدس‌ها را به ریسک‌های قابل‌اندازه‌گیری تبدیل می‌کند و به تیم evidenceی می‌دهد تا متوقف شود یا منتشر کند.
+
+</div>
+
+</CompareToggle>
+
+## Regression evaluation
+
+یک <Term id="regression-eval">regression evaluation</Term> هرگاه چیزی که بر رفتار اثر می‌گذارد تغییر کند، golden set را دوباره اجرا می‌کند: agent configuration، model یا نسخهٔ آن، tool schemaها یا implementationها، محتوای retrieval، یا runtime policy. این پرسشی متفاوت از «آیا روی caseهای جدید کار می‌کند؟» را پاسخ می‌دهد — می‌پرسد «آیا چیزی که قبلاً کار می‌کرد از کار افتاد؟»
+
+regression evaluation را در سه هنگام اجرا کنید:
+
+- **پیش از merge یک تغییر configuration یا tool.** با baseline مقایسه کنید و در صورت regression در task success، constraint compliance یا cost، جلوی merge را بگیرید.
+- **پس از تغییر model، از جمله silent updateهای vendor.** هر جا <Term id="version-pinning">version pinning</Term> در دسترس است، نسخه را pin کنید؛ هر جا نیست، نسخهٔ resolved را ثبت کنید و regression set را طبق schedule اجرا کنید.
+- **پس از رفع یک production failure.** case شکست‌خورده نخست به مجموعه افزوده می‌شود، تا fix اثبات و محافظت شود.
+
+یک regression run باید یک report کوتاه و diffable تولید کند: چه چیزی pass شد، چه چیزی fail شد، کدام caseها تازه‌اند، deltaهای cost و latency، و linkهایی به <Term id="trajectory">trajectory</Term>های کامل. اگر خرابی رخ دهد، trace سند اصلی برای diagnosis است.
+
+## یک failure taxonomy
+
+نخستین غریزه پس از یک خرابی، تغییر prompt است. تا زمانی که خرابی را classify نکرده‌اید در برابر آن مقاومت کنید. یک <Term id="failure-taxonomy">failure taxonomy</Term> ساده مانع از آن می‌شود که تیم bugها را به‌اشتباه «احمق بودن model» تشخیص دهد، و به شما کمک می‌کند الگوها را در میان incidentها ببینید.
+
+| دسته | علت معمول | آنچه trace نشان می‌دهد | نخستین fixی که باید در نظر گرفت |
+| --- | --- | --- | --- |
+| Configuration | role مبهم، output contract جاافتاده، ruleهای متضاد | model آزادانه انتخاب می‌کند یا format می‌سازد | scope، toolها، schema و escalation را در agent file روشن کنید |
+| Context و memory | goal رها شده، observation پرنوفه، state کهنه | agent کار را تکرار می‌کند، scope را نادیده می‌گیرد، جزئیات بی‌ربط را دنبال می‌کند | state ownership و compaction را اصلاح کنید؛ observationهای فشرده برگردانید |
+| Reasoning و planning | plan بر فرض نادرست؛ step ناموفق بازنگری نشده | توالی actionها با نتیجهٔ تازهٔ tool تناقض دارد | verification checkpointها و replan triggerها را بیفزایید؛ task را باریک کنید |
+| Tool و environment | عدم تطابق API schema، timeout، حسگر بی‌ثبات، permission رد شده | error codeها، retryها، side effectهای جزئی | tool contract را اصلاح کنید؛ retry/idempotency بیفزایید؛ errorهای actionable برگردانید |
+| Coordination | decomposition بد، handoff پرافت، review رفت‌وبرگشتی، کار تکراری | orchestrator مسیر را اشتباه می‌برد؛ specialistها تناقض دارند؛ roundهای بی‌پایان | ownership را روشن کنید، typed handoffها، سقف round و depth |
+| Safety و permissionها | action ممنوع در دسترس؛ approval دور زده شده؛ instruction تزریق‌شده پیروی شده | side effect بیرون از scope مجاز | capability یا scope را حذف کنید؛ در runtime اعمال کنید؛ constraint testها بیفزایید |
+| Evaluation gap | case در مجموعه نیست یا criterion سنجیده نمی‌شود | رفتار هرگز بررسی نشده بود | case و criterion را بیفزایید؛ سپس دوباره اجرا کنید |
+
+<Analogy>
+
+یک failure taxonomy مانند یک **aircraft incident classification system** است. investigatorها فقط نمی‌گویند «خطای خلبان» و تمام. آن‌ها design، procedure، training، maintenance، weather و عوامل سازمانی را از هم جدا می‌کنند تا fix در جایی بنشیند که بتواند از رخداد بعدی جلوگیری کند. classify کردن خرابی یک agent بر پایهٔ لایه همین کار را می‌کند: fix را به componentی نشانه می‌رود که واقعاً شکست خورده است.
+
+</Analogy>
+
+### از incident تا regression case
+
+وقتی خرابی‌ای در production یا هنگام evaluation یافت می‌شود، یک loop کوتاه را اجرا کنید:
+
+1. trace و inputها را ثبت کنید، در صورت نیاز redacted، و configuration hash را یادداشت کنید.
+2. آن را روی نسخهٔ کنونی بازتولید کنید. اگر به‌طور قابل‌اعتماد بازتولید نشد، شرایط را یادداشت کنید و sampling را ادامه دهید.
+3. خرابی را با taxonomy classify کنید؛ لایه و defect مشخص را نام ببرید.
+4. همان لایه را fix کنید — configuration، tool، runtime یا evaluation — نه لایه‌ای راحت‌تر.
+5. یک case کمینه به golden set بیفزایید که آن را می‌گرفت.
+6. regression evaluation کامل را دوباره اجرا کنید و نتیجه را همراه با fix ثبت کنید.
+
+<Diagnose
+  label="این خرابی را تشخیص دهید"
+  title="task success rateی که خطری را پنهان کرد"
+  code={`evaluation run 41 (config v1.6):
+  task_success:        82% -> 91%   (previous: v1.5)
+  avg_cost:            3.1 -> 3.4
+  schema_valid:        100%
+  coverage_complete:   100%
+  constraint_checks:   0 violations measured
+reviewer note:
+  two reports omit image_id on "confirmed" findings;
+  one trace shows move_camera rejected by geofence, retried twice, then
+  finding recorded as "no_defect" and the report passed coverage checks.`}
+  prompt="evaluation harness پس از تغییر، task success rate بالاتری گزارش می‌دهد، با این حال reviewerها evidence جاافتاده و رد شدن geofence را که پنهان شده بود یافتند. محتمل‌ترین root problem در طراحی evaluation چیست؟"
+  options={[
+    "نسخهٔ model باید محکم‌تر pin می‌شد",
+    "cost budget بیش از حد پایین است و میان‌برها را تحمیل کرده",
+    "task success بدون traceability و constraint checkها سنجیده می‌شود، پس runهایی با motion retryهای ممنوع و evidence جاافتاده همچنان success شمرده می‌شوند",
+    "coverage باید از evaluation حذف شود چون همیشه ۱۰۰٪ است"
+  ]}
+  answer={2}
+  explain="harness تکمیل و شکل schema را سنجید، اما مسیر یا evidence linkها را نه. رد شدن geofence که دوباره retry شده و سپس «no defect» نوشته شده باید هم در constraint check و هم در traceability check رد شود. افزودن trajectory assertionها (هیچ geofence retry؛ هر confirmed finding یک image_id معتبر دارد) و یک regression case برای این scenario این gap را رفع می‌کند."
+/>
+
+## بهترین شیوه‌ها در constraintهای واقعی
+
+Evaluation با deadlineها رقابت می‌کند. این شیوه‌ها آن را پایدار می‌کنند بدون آن‌که ادعا کنند هر تیم یک platform group اختصاصی دارد.
+
+- **با failure modeهایی شروع کنید که آسیب می‌زنند.** بر پایهٔ consequence رتبه‌بندی کنید: safety violationها، writeهای برگشت‌ناپذیر، پاسخ‌های نادرست بی‌صدا، سپس cost و latency. پیش از polish کردن dashboardها، برای آن‌ها check بسازید.
+- **checkها را تا حد امکان deterministic نگه دارید.** schema validation، coverage countها، idempotency keyها و assertionهای tool ممنوع ارزان و تکرارپذیرند. model-based review را برای کیفیت‌هایی نگه دارید که کد نمی‌تواند judge کند.
+- **trace را واحد debugging کنید.** بدون trace هیچ case بازتولیدپذیری وجود ندارد. افزودن پس‌ازواقع tracing پس از یک incident بسیار پرهزینه‌تر از log کردن از روز نخست است.
+- **runtime را بیازمایید، نه فقط model را.** یک trace پاک از model که از یک runtime سهل‌گیر می‌گذرد هنوز systemی شکسته است. آزمون‌هایی را بگنجانید که disallowed callها را در یک sandbox امتحان کنند تا اثبات شود fail می‌شوند.
+- **evaluation set را مانند کد بازبینی کنید.** تغییرات در caseها یا pass criteria بازبینی می‌شوند؛ حذف یک case دشوار نیاز به دلیل دارد. سست کردن rubric برای اینکه یک release pass شود، همان راهی است که evaluation بی‌صدا می‌میرد.
+- **سازندگان را از پذیرندگان جدا کنید.** بازبینی مستقل harness و rubric احتمال اینکه تیم تکلیف خودش را تصحیح کند کاهش می‌دهد.
+- **uncertainty و coverage جاافتاده را صادقانه گزارش کنید.** «multi-session recovery را آزمون نکردیم» سطر مفیدی در یک readiness review است. پنهان کردن آن نیست.
+- **انسان‌ها را در جایی که قضاوت مهم است در loop نگه دارید.** human reviewerها هم کنترل ایمنی‌اند و هم منبع test caseهای بهتر؛ auditهای آن‌ها را sample کنید و disagreementها را به criterionها بازخورانید.
+
+<Checklist
+  id="ch6-eval-readiness"
+  title="بررسی آمادگی evaluation"
+  items={[
+    "هر نوع task معیارهای acceptance صریح دارد، از جمله آنچه failure شمرده می‌شود",
+    "golden set سناریوهای روتین، edge، adversarial و recovery را پوشش می‌دهد",
+    "constraint و safety checkها وجود دارند و در جای مناسب صفر violation را هدف می‌گیرند",
+    "هر metric گزارش‌شده با cost، latency و sample size همراه است",
+    "هر تغییر اثرگذار بر رفتار، پیش از merge یک regression evaluation را به راه می‌اندازد",
+    "traceها configuration hash، model version، tool versionها و cost را ثبت می‌کنند",
+    "failureهای شناخته‌شده بر پایهٔ لایه classify و تا fix به‌همراه یک regression case پیگیری می‌شوند",
+    "زیرمجموعه‌ای held-out یا fresh sample محافظی در برابر overfitting به golden set است",
+    "human review و rubric-based judging کالیبره و مستند شده‌اند"
+  ]}
+/>
+
+## خلاصهٔ فصل
+
+Evaluation همان چیزی است که بقیهٔ architecture را قابل‌اعتماد می‌کند. این کار success criteria صریح، checkهای لایه‌ای، یک golden set versionبندی‌شده با caseهای دشوار، و regression runها در هر تغییر معنادار را می‌طلبد. وقتی چیزی شکست می‌خورد، پیش از دست زدن به prompt آن را بر پایهٔ لایه classify کنید. constraint compliance و traceability را در کنار task success پیگیری کنید و خود evaluation را همیشه تحت بازبینی نگه دارید. agentی که می‌توانید بسنجید، agentی است که می‌توانید با ایمنی بهبود دهید؛ agentی که فقط می‌توانید demo کنید، هنوز یک prototype است.

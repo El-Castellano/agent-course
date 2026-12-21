@@ -1,0 +1,134 @@
+---
+num: 0
+slug: welcome
+minutes: 10
+title: "خوش‌آمدگویی و نقشهٔ دوره"
+shortTitle: "خوش‌آمدگویی و نقشهٔ دوره"
+summary: "مفهوم agent را از دورهٔ مقدماتی به یک architecture تبدیل کنید که بتوانید آن را مشخص، بازبینی، deploy و evaluate کنید."
+objectives:
+  - "توضیح دهید که این دوره چگونه بر دورهٔ مقدماتی ۲ ساعتهٔ Agentic AI بنا می‌شود و چه چیزهایی را آگاهانه کنار می‌گذارد."
+  - "هفت دغدغهٔ architecture را که در یک agent فعال گرد model قرار می‌گیرند توصیف کنید."
+  - "مثال جاری مورد استفاده در سراسر دوره و نحوهٔ تغییر آن در هر فصل را شناسایی کنید."
+  - "از پیگیری پیشرفت، واژه‌نامه و بررسی‌های تعاملی بدون نیاز به حساب کاربری استفاده کنید."
+quiz:
+  - id: q1
+    prompt: "یک تیم loop observe-think-act را از پیش درک کرده است. تمرکز اصلی این دورهٔ تکمیلی چیست؟"
+    options:
+      - "آموزش یک foundation model بهتر از صفر"
+      - "architecture پیرامون model: configuration، loop design، memory، deployment و evaluation"
+      - "استخراج transformer attention با جبر خطی"
+      - "انتخاب تأمین‌کنندهٔ GPU برای یک data center"
+    answer: 1
+    explain: "دورهٔ مقدماتی تعریف مفهومی را ارائه کرد. این دوره سیستم عملی پیرامون model را می‌سازد: اینکه چگونه configuration می‌شود، کنترل می‌شود، به خاطر سپرده می‌شود، اجرا می‌شود و داوری می‌شود."
+  - id: q2
+    label: "سناریوی کاربردی"
+    prompt: "یک مهندس می‌گوید: «در system prompt نوشته‌ایم که inspection drone هرگز نباید از geofence خارج شود، پس ما ایمن هستیم.» بهترین پاسخ چیست؟"
+    options:
+      - "درست است — یک constraint که به‌روشنی بیان شده هرگز نقض نمی‌شود"
+      - "همان جمله را دو بار اضافه کنید و به تأکید تکیه کنید"
+      - "instruction را نگه دارید، اما geofence را در tool runtimeی که drone را فرمان می‌دهد نیز enforce کنید"
+      - "الزام geofence را حذف کنید چون modelها غیرقابل پیش‌بینی هستند"
+    answer: 2
+    explain: "instructionهای Markdown انتخاب‌های model را شکل می‌دهند، اما رفتار را تضمین نمی‌کنند. safety limitها به کد deterministic در مرز tool یا runtime تعلق دارند و instructionها یک لایهٔ دوم کمکی هستند."
+---
+
+خوش آمدید. دورهٔ مقدماتی ۲ ساعته به یک پرسش مفهومی پاسخ داد: **agent چیست؟** دیدید که <Term id="agent">agent</Term> یک model است که در یک <Term id="environment">environment</Term> قرار می‌گیرد و در آن مشاهده می‌کند، تصمیم می‌گیرد و در یک loop action انجام می‌دهد، و در صورت نیاز از <Term id="simulated-thinking">simulated thinking</Term> برای planning پیش‌نگر بهره می‌گیرد.
+
+این دوره به پرسش بعدی پاسخ می‌دهد: **برای اینکه این ایده به‌صورت یک سیستم مهندسی‌شده کار کند چه چیزهایی لازم است؟**
+
+این تغییر رویکرد مهم است. یک demo ممکن است موفق شود چون یک prompt هوشمندانه یک بار شانس می‌آورد. یک سیستم قابل استفاده باید به‌طور مکرر، در محدودهٔ permissionها و budgetها، و با traceهایی که هنگام خرابی بتوان بازرسی کرد، موفق شود. رسیدن به این نقطه بیشتر به architecture مربوط است تا انبوه بزرگ‌تری از صفت‌های prompt.
+
+## آنچه از پیش می‌دانید
+
+لازم نیست مفاهیم پایه را دوباره بیاموزید، اما این چهار ایده را از دورهٔ مقدماتی در دسترس نگه دارید:
+
+- <Term id="agent">agent</Term> برابر است با model به‌علاوهٔ <Term id="environment">environment</Term> به‌علاوهٔ تصمیم‌ها و actionهایی که در یک <Term id="agent-loop">agent loop</Term> تکرار می‌شوند.
+- model مستقیماً در جهان action انجام نمی‌دهد؛ بلکه متن یا یک <Term id="tool-call">tool call</Term> ساخت‌یافته تولید می‌کند که یک runtime آن را اجرا می‌کند. اجرا environment را تغییر می‌دهد — یک <Term id="action">action</Term> — و نتیجه به‌صورت یک <Term id="observation">observation</Term> بازمی‌گردد.
+- <Term id="simulated-thinking">simulated thinking</Term> متنی تولیدشده است که می‌تواند از planning پشتیبانی کند، اما نه یک oracle پنهان است و نه اثباتی بر درستی.
+- یک چت‌بات پاسخ می‌دهد؛ یک agent چیزی را بیرون از گفتگو تغییر می‌دهد و نتیجه را observation می‌کند.
+
+این دوره model training، ریاضیات tokenization، بهینه‌سازی inference یا اقتصاد data center را پوشش نمی‌دهد. همچنین از کد کامل production پرهیز می‌کند. configuration text، schemaها و architecture patternها را خواهید دید — همان موادی که مهندس برای تصمیم‌گیری طراحی و بازبینی سیستم دیگران به کار می‌برد.
+
+## یک مثال جاری: AeroInspect
+
+بیشتر مثال‌های این دوره یک سیستم واحد با حال‌وهوای هوافضایی را دنبال می‌کنند. **AeroInspect** یک agent بازرسی آشیانه برای بال کامپوزیتی یک هواپیماست. کار آن گفتگو دربارهٔ بال نیست. کار آن این است که:
+
+1. یک work order و نقاط بازرسی موردنیاز را بخواند.
+2. یک گیمبال دوربین را به هر نقطه ببرد و تصویری ثبت کند.
+3. هر تصویر را از نظر defect evaluate کند و confidence و شواهد را ثبت کند.
+4. یک گزارش بازرسی قابل trace تولید کند و موقعیت‌های نامطمئن یا ناایمن را escalation دهد.
+
+environment یک جایگاه آشیانه با یک هواپیمای واقعی، یک camera rig، یک مخزن تصویر، یک پایگاه دادهٔ maintenance و یک سابقهٔ inspection است. toolها شامل حرکت دادن دوربین، ثبت تصویر، جستجوی تاریخچهٔ maintenance، نوشتن یک finding و escalation به یک supervisor انسانی است.
+
+AeroInspect فصل به فصل تکامل می‌یابد. با یک <Term id="agent-configuration-file">agent configuration file</Term> ضعیف از جنس Markdown آغاز می‌کنیم، آن را بهبود می‌دهیم، loop design آن را انتخاب می‌کنیم، memory آن را طراحی می‌کنیم، دربارهٔ محل execution آن تصمیم می‌گیریم و آزمون می‌کنیم که آیا واقعاً کار می‌کند. در ادامه، **ForgeFlow** (یک manufacturing process monitor) و **SimPilot** (یک simulation orchestration agent) نشان می‌دهند چگونه همین patternها به سایر موقعیت‌های مهندسی مکانیک منتقل می‌شوند.
+
+<Analogy>
+
+AeroInspect را مانند تکنسین تازه‌کاری روی کف آشیانه تصور کنید. agent configuration file خلاصهٔ شیفت نوشته‌شدهٔ اوست: مسئول چه کاری است، از کدام toolها می‌تواند استفاده کند، چه چیزهایی را باید ثبت کند و کِی باید با supervisor تماس بگیرد. tool runtime سیستم دسترسی فیزیکی است — keycardها، interlockها و jigها — که تعیین می‌کند او واقعاً چه کاری می‌تواند انجام دهد. خلاصهٔ روشن جای درِ قفل‌شده را نمی‌گیرد.
+
+</Analogy>
+
+## نقشهٔ دوره
+
+دوره هشت توقف با مجموع حدود چهار ساعت دارد. هر فصل یک لایه از architecture را می‌سازد و هر لایه لایهٔ بعدی را مقید می‌کند.
+
+<CourseMap />
+
+در ادامه سهم هر لایه آمده است:
+
+| توقف | دغدغه | پرسشی که پاسخ می‌دهد |
+| --- | --- | --- |
+| ۱ | Configuration | این agent چیست، از چه چیزهایی می‌تواند استفاده کند و چه چیزی را باید تولید کند؟ |
+| ۲ | Loop design | چگونه میان observationها تصمیم می‌گیرد، action انجام می‌دهد و بازیابی می‌شود؟ |
+| ۳ | Memory and state | چه چیزی را باید به خاطر بسپارد، کجا و برای چه مدت؟ |
+| ۴ | Multi-agent patternها | چه زمانی یک agent کافی نیست و specialistها چگونه باید هماهنگ شوند؟ |
+| ۵ | Deployment and operations | کجا اجرا می‌شود، observability آن چگونه است و چه چیزی authority آن را محدود می‌کند؟ |
+| ۶ | Evaluation and failure | از کجا می‌دانیم کار می‌کند و چگونه دسته‌بندی می‌کنیم چه چیزی اشتباه پیش می‌رود؟ |
+| ۷ | Synthesis | یک architecture کامل و قابل دفاع چه شکلی دارد؟ |
+
+<KeyIdea>
+
+architecture مجموعهٔ انتخاب‌هایی است که وقتی prompt فراموش شد باقی می‌مانند: configuration تحت version control، loop و stop conditionهای آن، memory policy، permissionهای tool، deployment boundary و evaluation harness. اگر یک انتخاب در production اهمیت دارد، آن را یادداشت کنید و testable سازید.
+
+</KeyIdea>
+
+## چگونه از این کتاب استفاده کنیم
+
+بار اول به ترتیب بخوانید. بعدها با استفاده از نوار کناری به یک pattern مشخص یا واژه‌نامه بروید. هر فصل ساختار یکسانی دارد:
+
+- **اهداف یادگیری** در ابتدا بیان می‌کند که پس از آن چه کاری باید بتوانید انجام دهید.
+- **بخش‌های کوتاه، جدول‌ها و calloutها** مفاهیم را ارائه می‌کنند. calloutها آگاهانه‌اند: یک key idea گزاره‌ای است که باید حفظ شود، یک Note ظرافت مهندسی را می‌افزاید، یک Analogy یک mental model می‌دهد و یک Pitfall یک خرابی رایج را نام می‌برد.
+- **لحظه‌های تعاملی** به شما امکان می‌دهند یک خرابی را تشخیص دهید، دو configuration را مقایسه کنید یا یک agent file را در مرورگر خود draft کنید.
+- **آزمون درک مطلب** در پایان از شما می‌خواهد مطالب فصل را به کار ببندید. برای کامل‌شدن فصل، همهٔ پرسش‌ها باید درست پاسخ داده شوند. پاسخ‌های نادرست را می‌توان دوباره امتحان کرد و توضیح پس از موفقیت نمایش داده می‌شود.
+
+پیشرفت فقط در مرورگر شما ذخیره می‌شود. login، server و analytics وجود ندارد.
+
+<Note>
+
+زمان‌های فصل تخمینی برای یک self-paced learner است که با دقت می‌خواند، interactionها را امتحان می‌کند و exerciseها را انجام می‌دهد. مجموع ۲۴۰ دقیقه است — چهار ساعت instructional time، نه چهار ساعت خواندن همهٔ لینک‌های واژه‌نامه.
+
+</Note>
+
+## در پایان چه خواهید توانست انجام دهید
+
+در پایان دوره باید بتوانید در یک design review برای یک agentic system بنشینید و پرسش‌های مهم را بپرسید:
+
+- یک agent configuration از جنس Markdown بنویسید یا نقد کنید که scoped، testable و نسبت به limitهایش صادق باشد.
+- بر اساس latency، cost، پایایی و ریسک، میان reactive loop، plan-then-execute، interleaved reasoning، reflection loop و human-in-the-loop انتخاب کنید.
+- تصمیم بگیرید چه چیزی به context تعلق دارد، چه چیزی به external state تعلق دارد و چه چیزی باید آگاهانه فراموش شود.
+- تشخیص دهید چه زمانی یک multi-agent design کمک می‌کند و چه زمانی صرفاً coordination cost را می‌افزاید.
+- یک deployment باورپذیر را توصیف کنید: مؤلفه‌های local در برابر hosted، observability، budgetها، permissionها، sandboxing و versioning.
+- یک evaluation set سبک بسازید و از failure taxonomy برای بهبود design به‌جای حدس زدن استفاده کنید.
+- به‌روشنی توضیح دهید کدام behaviorها با کد enforce می‌شوند و کدام فقط از model درخواست می‌شوند.
+
+## یک وعدهٔ صادقانه
+
+این دوره به شما نخواهد گفت که یک agent configuration file به‌اندازهٔ کافی هوشمند، agent را reliable می‌کند. ادعا نخواهد کرد که reasoning نوشته‌شدهٔ model یک trace وفادار از محاسبات درونی آن است. cost، latency یا coordination overhead patternهایی را که آموزش می‌دهد پنهان نخواهد کرد.
+
+موضع مهندسی سودمند این است که model را به‌عنوان یک مؤلفهٔ توانمند اما probabilistic درون سیستمی طراحی‌شده با boundaryها، feedback و evaluation در نظر بگیرید. فایل Markdown به model می‌گوید چه نوع کاری انجام می‌دهد. بقیهٔ architecture تعیین می‌کند وقتی model اشتباه می‌کند چه اتفاقی می‌افتد.
+
+<Pitfall>
+
+agent configuration file را یک security boundary یا تضمین تلقی نکنید. خطی در Markdown مانند «هرگز در maintenance database ننویس» رفتار را شکل می‌دهد، اما تنها یک بررسی permission در tool runtime می‌تواند آن را enforce کند. هر فصل به این تمایز میان instruction و enforcement بازمی‌گردد.
+
+</Pitfall>

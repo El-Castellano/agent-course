@@ -1,0 +1,211 @@
+---
+num: 4
+slug: multi-agent-patterns
+minutes: 20
+title: "Patternهای multi-agent و hierarchical"
+shortTitle: "Patternهای multi-agent"
+summary: "بدانید چه زمانی یک agent کافی است، یک orchestrator به‌همراه specialistها چه چیزی به شما می‌دهد، و shared state و handoff چگونه از coordination failureها جلوگیری می‌کنند."
+objectives:
+  - "تصمیم بگیرید چه زمانی یک agent تک کافی است و چه زمانی یک طراحی multi-agent توجیه دارد."
+  - "ساختارهای orchestrator–specialist و hierarchical را توصیف کنید و آن‌ها را با peer patternها مقایسه کنید."
+  - "shared state صریح و handoff contractهای میان agentها را طراحی کنید."
+  - "failure modeهای رایج multi-agent مانند runaway delegation و ping-pong review را بشناسید."
+quiz:
+  - id: q1
+    prompt: "یک agent تک با ده tool انتخاب‌های tool گیج‌کننده و نوشتن‌های تصادفی تولید می‌کند. کدام تغییر multi-agent ریشهٔ مشکل را مستقیم‌تر برطرف می‌کند؟"
+    options:
+      - "دادن یک system prompt طولانی‌تر به agent تک که هر tool را با جزئیات بیشتری توصیف می‌کند"
+      - "جایگزینی agent با یک peer debate بازپایان میان پنج نسخه"
+      - "تقسیم به یک orchestrator به‌همراه specialistهایی با toolsetهای باریک‌تر و permissionهای least privilege"
+      - "بالا بردن step budget تا agent شانس‌های بیشتری برای recovery داشته باشد"
+    answer: 2
+    explain: "مشکل اضافه‌بار tool و مسئولیت است. specialistها با scopeها و permissionهای باریک، context را جدا نگه می‌دارند و استفادهٔ تصادفی از tool را کاهش می‌دهند؛ orchestrator هدف را مدیریت می‌کند و نتیجه‌های structured را تجمیع می‌کند."
+  - id: q2
+    label: "سناریوی کاربردی"
+    prompt: "دو agent reviewer دوازده دور critiqueهای یکدیگر را دربارهٔ یک simulation report ردوبدل می‌کنند بی‌آنکه به convergence برسند. کدام عنصر طراحی به‌وضوح غایب است؟"
+    options:
+      - "یک shared chat transcript بزرگ‌تر میان agentها"
+      - "یک decision authority، acceptance criteria و یک iteration cap"
+      - "یک peer agent سوم برای شکستن تساوی"
+      - "یک context window طولانی‌تر برای هر دو agent"
+    answer: 1
+    explain: "peer review نیازمند یک owner است که بتواند نتیجه را بپذیرد یا رد کند، criteria صریح برای اینکه کار چه زمانی تمام است، و یک hard round limit که disagreement حل‌نشده را escalate کند. بدون این‌ها، debate به یک loop پرهزینه تبدیل می‌شود."
+---
+
+طراحی‌های multi-agent اغلب به‌عنوان گام بعدی بالاتر از یک agent تک عرضه می‌شوند: یک agent خوب است، پنج agent که با هم حرف می‌زنند باید بهتر باشند. در عمل، افزودن agent یعنی افزودن **organisational overhead** به یک سیستم از کارگران احتمالاتی. این کار می‌تواند مزایای واقعی بخرد — context isolation، least privilege، کاوش موازی، independent review — اما coordination failureها، latency، cost و مشکلات attribution را هم اضافه می‌کند.
+
+پیش‌فرض باید یک agent تک با configuration خوب، toolهای روشن و state صریح باشد. تنها زمانی به چند agent متوسل شوید که بتوانید محدودیت مشخصی را که حل می‌شود نام ببرید.
+
+## چه زمانی یک agent کافی نیست
+
+| دلیل | چه شکلی است | چرا تقسیم کمک می‌کند |
+| --- | --- | --- |
+| اضافه‌بار tool و instruction | agent پانزده tool دارد و مکرراً tool اشتباه را انتخاب می‌کند | specialistها toolsetها و instructionهای کوچک و متمرکز دارند |
+| نقش‌های ناسازگار | از یک agent خواسته می‌شود هم draft سریع باشد هم independent auditor سخت‌گیر | agentهای جدا با criteriaهای جدا و بدون سوگیری مشترک draft |
+| Context isolation | logهای خام طولانی از یک subsystem تصمیم‌های subsystem دیگر را آلوده می‌کنند | هر specialist فقط context مرتبط خود را می‌بیند و summaryها را می‌فرستد |
+| Least privilege | یک agent عمومی permission خواندن و نوشتن برای همه‌چیز را دارد | هر specialist فقط permissionهای لازم برای نقش خود را دریافت می‌کند |
+| کار موازی مستقل | چند نقطه، simulation یا سند مستقل را می‌توان هم‌زمان پردازش کرد | specialistها می‌توانند زیر نظر یک orchestrator موازی اجرا شوند |
+| toolها یا modelهای متفاوت | یک vision step و یک solver-log step به قابلیت‌ها یا cost profileهای متفاوتی نیاز دارند | هر specialist می‌تواند model و toolهای مناسب را به کار گیرد |
+| مرز سازمانی روشن | تیم‌های مختلف subsystemها یا approval stepهای مختلف را مالک‌اند | handoffهای صریح بازتاب مسئولیت‌اند |
+
+<Note>
+
+«task پیچیده است» به‌خودی‌خود دلیلی برای چند agent نیست. یک task پیچیده که یک agent با یک plan روشن، یک memory policy خوب و مشتی tool خوش‌طراحی انجام می‌دهد اغلب ارزان‌تر، آسان‌تر برای trace و آسان‌تر برای evaluation است. پیچیدگی تنها زمانی structure را توجیه می‌کند که structure یک failure اثبات‌شده را از میان بردارد.
+
+</Note>
+
+## orchestrator به‌همراه specialistها
+
+رایج‌ترین pattern سودمند یک <Term id="orchestrator">orchestrator</Term> است که goal کلی را مالک است و قطعه‌های کرانمند را به <Term id="specialist-agent">specialist agent</Term>ها واگذار می‌کند.
+
+orchestrator باید کوچک و قاطع بماند. وظیفهٔ آن این است:
+
+1. مالکیت goal، scope و acceptance criteria را داشته باشد.
+2. کار را به taskهایی تجزیه کند که در حدود اختیار یک specialist جا شوند.
+3. به هر specialist فقط context و permissionهایی را بدهد که نیاز دارد.
+4. نتیجه‌های structured را بخواند و shared state را به‌روزرسانی کند.
+5. failureها، retryها و <Term id="escalation">escalation</Term> را در حدود budgetها مدیریت کند.
+6. نتیجه‌ها را در خروجی نهایی تجمیع کند.
+
+یک specialist باید نقش باریک، toolset کوچک، output schema روشن و stop conditionهای خود را داشته باشد. نباید لازم باشد کل mission را بداند؛ باید task واگذارشده و نحوهٔ بازگرداندن شواهد را بداند.
+
+برای نمونه، **SimPilot** یک simulation orchestration agent است که simulationهای سازه‌ای را آماده و اجرا می‌کند. یک agent تک که بخواهد CAD meshing، solver execution، log triage و verification را در یک context مدیریت کند، دچار اضافه‌بار می‌شود. یک decomposition معقول چنین است:
+
+| نقش | مسئولیت | toolها | بازمی‌گرداند |
+| --- | --- | --- | --- |
+| Orchestrator | مالکیت simulation request، plan، budgetها و report نهایی | خواندن manifest، واگذاری taskها، درخواست انسانی review | state و report نهایی |
+| Mesh specialist | validate کردن geometry و mesh quality برای study | mesh inspector، geometry reader، mesh report writer | mesh verdict + artifact IDها |
+| Solver specialist | ثبت و پایش solver job | job submit، status reader، log reader | run status، key residualها، failure codeها |
+| Results reviewer | بررسی convergence و plausibility در برابر requirementها | result reader، verification checklist | pass/fail با شواهد و مسائل باز |
+| Safety reviewer (انسان) | تأیید هر runی که از limitها فراتر می‌رود یا از نظر فیزیکی نامعقول به نظر می‌رسد | review queue | approval یا rejection با دلیل |
+
+orchestrator نباید هر سطر solver log را بخواند. باید verdictهای فشرده و structured دریافت کند و جزئیات را فقط وقتی fetch کند که specialistی مشکلی را علامت بزند.
+
+## hierarchical در برابر peer
+
+یک <Term id="hierarchical-pattern">hierarchical pattern</Term> مالکیت روشنی دارد: یک parent به childها واگذار می‌کند و تصمیم نهایی را مالک است. یک <Term id="peer-pattern">peer pattern</Term> به agentهایی با authority مشابه اجازه می‌دهد کار یا critique را با هم ردوبدل کنند.
+
+| بُعد | Hierarchical | Peer |
+| --- | --- | --- |
+| Ownership | یک controller پاسخگو | shared یا مبهم، مگر آنکه یک judge اضافه شود |
+| Traceability | درخت روشن parent-child برای هر task | دشوارتر است دیده شود چه کسی چه چیزی را تصمیم گرفت |
+| Latency و cost | قابل پیش‌بینی؛ fan-out را می‌توان کرانمند کرد | با دورهای exchange سریع رشد می‌کند |
+| Failure modeها | گلوگاه orchestrator، decomposition بد، delegated loop | ping-pong، deadlock، groupthink، debate بی‌پایان |
+| خوب برای | decomposition، کار موازی specialistها، مسیر escalation انسانی | critique مستقل، تولید گزینه‌های جایگزین، کاوش گزینه‌های مبهم |
+| بد برای | کاری که در واقع یک task منسجم است | هر شرایطی بدون decision authority و round cap |
+
+<Analogy>
+
+pattern hierarchical مانند **مهندس ارشد با subsystem leadها** است. مهندس ارشد مالک design review است و آن را امضا می‌کند؛ specialistها قطعه‌های خود را مالک‌اند و شواهد را برمی‌گردانند. pattern peer بیشتر شبیه یک کارگاه طراحی باز است که در آن هر مهندسی هر ایده‌ای را critique می‌کند. کارگاه‌ها برای کاوش گزینه‌ها سودمندند، اما باز هم کسی باید تصمیم بگیرد و action itemها را ببندد.
+
+</Analogy>
+
+اگر از peerها برای critique استفاده می‌کنید، یک protocol کرانمند اضافه کنید: تعداد ثابتی round، acceptance criteria صریح، یک judge یا owner تعیین‌شده و یک stop condition که disagreement حل‌نشده را escalate می‌کند. نگذارید «agentها تا رسیدن به consensus بحث می‌کنند» جریان کنترل باشد.
+
+<Diagnose
+  label="این خرابی را تشخیص دهید"
+  title="Review پینگ‌پنگی"
+  code={`round 1: reviewer -> "not enough detail on uncertainty in findings"
+round 2: writer  -> "added a confidence paragraph"
+round 3: reviewer -> "wording could be clearer in section 2"
+round 4: writer  -> "rewrote section 2"
+...
+round 14: both still exchanging revisions; no report released`}
+  prompt="دو peer agent در حال review یک inspection report هستند. کدام تغییر طراحی مسئلهٔ زیربنایی را مستقیم‌تر برطرف می‌کند؟"
+  options={[
+    "افزایش token budget هر دو agent تا بتوانند کار را تمام کنند",
+    "افزودن یک peer agent سوم برای رأی دادن به عبارت‌بندی",
+    "دادن یک shared file به آن‌ها برای ردوبدل کردن یادداشت‌های بیشتر",
+    "افزودن یک decision owner، acceptance criteria صریح و یک hard round cap که مسائل حل‌نشده را escalate می‌کند"
+  ]}
+  answer={3}
+  explain="loop هیچ stopping rule، هیچ authority برای پذیرش report و هیچ criteriaی که مرور دوبارهٔ بخش ۲ را بی‌نیاز کند ندارد. Ownership، acceptance criteria و یک cap، debate بازپایان را به reviewی کرانمند تبدیل می‌کنند."
+/>
+
+## Shared state و ارتباطات
+
+agentها با «در یک اتاق بودن» هماهنگ نمی‌شوند. آن‌ها از طریق artifactها و پیام‌های صریح هماهنگ می‌شوند. پرسش طراحی این است که چه چیزی را به اشتراک می‌گذارند، در چه قالبی، و چه کسی می‌تواند آن را بنویسد.
+
+یک <Term id="shared-state">shared state</Term> typed و inspectable — یک task board، manifest، findings file یا database — را به استفاده از یک رونوشت chat آزاد طولانی به‌عنوان تنها پیوند ترجیح دهید. transcriptهای آزاد پرنویزند، validation آن‌ها دشوار است و به منبع دیگری برای <Term id="context-pollution">context pollution</Term> تبدیل می‌شوند.
+
+shared state خوب این ویژگی‌ها را دارد:
+
+- **یک schema.** فیلدهایی با type، statusهای مجاز و evidence IDهای الزامی.
+- **یک writer به‌ازای هر فیلد یا artifact** در جایی که ممکن است، یا یک قاعدهٔ صریح locking/versioning. دو agent که بی‌صدا `status` را بازنویسی می‌کنند یک race conditionاند.
+- **summaryهای فشرده به‌همراه referenceها.** manifest verdictها و IDها را نگه می‌دارد؛ logهای تفصیلی در storeهای خود می‌مانند.
+- **Provenance.** هر نتیجه specialist، tool version، inputها و artifact IDها را نام می‌برد.
+- **Lifecycle ruleها.** در timeout، failure، cancellation یا rejection انسانی چه رخ می‌دهد.
+
+یک <Term id="handoff">handoff</Term> باید structured باشد، نه «همه‌چیز اینجاست، موفق باشید»:
+
+```markdown
+## Handoff: Mesh specialist -> Orchestrator
+task_id: sim-2026-0142
+status: blocked
+summary: Mesh quality fails at wing-root fillet (skewness 0.91 > 0.85 limit)
+evidence: mesh_report_08.pdf, metric_table.json
+attempts: 2 automatic remesh passes; curvature-based sizing tried
+open_question: relax fillet criteria (engineering approval required) or remesh manually?
+recommended_next: human_review
+```
+
+آن پیام برای orchestrator سودمند است، برای یک reviewer انسانی سودمند است و شش ماه بعد در trace هم سودمند است. یک log dump خام نیست.
+
+## SimPilot: یک workflow orchestrated
+
+یک run کامل SimPilot ممکن است چنین پیش برود:
+
+1. orchestrator درخواست simulation را می‌خواند و یک `sim_manifest.json` با taskها، statusها، budgetها و artifactهای الزامی می‌سازد.
+2. mesh specialist را با geometry reference و target quality limitها dispatch می‌کند. mesh specialist یک verdict فشرده و artifact IDها برمی‌گرداند.
+3. اگر mesh قبول شود، orchestrator solver specialist را dispatch می‌کند، که job را با یک timeout پایش می‌کند و residualها، convergence status و failure codeها را برمی‌گرداند — نه log کامل را.
+4. results reviewer خروجی‌های solver را در برابر requirementها بررسی می‌کند و pass/fail را با issueها برمی‌گرداند.
+5. اگر هر check در محدودهٔ budget شکست بخورد، orchestrator تصمیم می‌گیرد step مشخصی را دوباره امتحان کند یا escalate کند. پس از هر transition، manifest را به‌روزرسانی می‌کند.
+6. orchestrator report نهایی را از رکوردهای manifest و verdictهای reviewerها سرهم می‌کند. هر runی که بالاتر از risk limitها باشد وارد صف approval انسانی می‌شود.
+
+orchestrator هرگز حدس نمی‌زند که آیا specialistی موفق شد؛ status صریح را می‌خواند. specialistها هرگز در بخش‌های یکدیگر در manifest نمی‌نویسند. یک انسان می‌تواند کل run را از manifest و trace هر agent بازسازی کند.
+
+## Failure modeهای multi-agent
+
+| Failure | نشانه | Mitigation |
+| --- | --- | --- |
+| Runaway delegation | orchestrator taskهایی می‌زاید که نمی‌تواند کرانمند یا trace کند | محدود کردن fan-out، task depth و total budget در controller |
+| Ownership مبهم | دو agent هر دو باور دارند owner گزارش نهایی هستند | یک owner به‌ازای هر artifact؛ write permissionهای صریح |
+| Serialization loss | هر handoff فشرده می‌شود تا finding واقعی ناپدید شود | schemaهای ثابت با evidence IDها؛ نگه داشتن artifactهای authoritative در shared state |
+| Orchestrator pollution | context مربوط به orchestrator با جزئیات specialistها پر می‌شود | orchestrator summaryها را می‌خواند؛ جزئیات را فقط در exception fetch می‌کند |
+| Ping-pong / deadlock | agentها مدام همان task را به یکدیگر پس می‌دهند | round cap، acceptance criteria روشن، escalation به یک owner |
+| کار تکراری (Duplicated work) | specialistها همان investigation را تکرار می‌کنند | task board با statusهای صریح و taskهای claimed |
+| Premature consensus | peer reviewerها بر یک نتیجهٔ نادرست توافق می‌کنند | بررسی‌های مستقل شواهد، یک grounded validator، یا یک critic جدا با دسترسی متفاوت |
+| Cost explosion | specialistهای موازی مصرف model و tool را چند برابر می‌کنند | <Term id="cost-budget">cost budget</Term>های به‌ازای هر task و کل که توسط controller اعمال می‌شوند |
+
+<KeyIdea>
+
+سیستم‌های multi-agent **طراحی سازمانی برای مؤلفه‌های احتمالاتی** هستند. از آن‌ها برای context isolation، least privilege، parallelism یا independent verification استفاده کنید — نه برای نمایش پیچیدگی. یک orchestrator صریح، shared state typed، handoffهای structured، budgetهای هر agent و راهی برای trace کردن هر تصمیم را نگه دارید.
+
+</KeyIdea>
+
+## چه زمانی کدام structure را انتخاب کنیم
+
+- **agent تک** وقتی یک نقش با toolset کوچک می‌تواند کار را انجام دهد و state قابل مدیریت می‌ماند. اول toolها، memory policy و یک loop کرانمند را اضافه کنید.
+- **orchestrator + specialistها** وقتی نقش‌های متمایز به toolها، permissionها، contextها یا independent checkهای متفاوتی نیاز دارند — به‌ویژه در یک workflow قابل پیش‌بینی مانند simulation setup یا fleet inspection.
+- **Hierarchical** وقتی ownership باید بی‌ابهام باشد و escalationها به مسیری روشن به یک انسان یا lead engineer نیاز دارند.
+- **Peer pattern** فقط برای taskهای کرانمند که چند دیدگاه مستقل در آن‌ها کمک می‌کند، همراه با یک judge تعیین‌شده، acceptance criteria و یک round limit.
+
+<Checklist
+  id="ch4-multiagent-check"
+  title="پیش از افزودن یک agent دیگر، بررسی کنید"
+  items={[
+    "می‌توانم محدودیت مشخصی (context، permissionها، parallelism، independence) را نام ببرم که یک agent نمی‌تواند آن را حل کند",
+    "orchestrator مالک goal است و می‌تواند هر subtask را به یک budget و owner trace کند",
+    "هر specialist یک toolset باریک، output schema روشن و دسترسی least-privilege دارد",
+    "shared state یک schema صریح و write ownership دارد",
+    "handoffها structuredاند و evidence IDها و پرسش‌های باز را دربر دارند",
+    "سقف‌های سختی بر delegation depth، roundها و total cost وجود دارد",
+    "evaluation harness می‌تواند کل جریان multi-agent را بیازماید، نه فقط هر agent را به‌تنهایی"
+  ]}
+/>
+
+<Note>
+
+evaluation multi-agent دشوارتر از evaluation تک‌agent است. وقتی taskی شکست می‌خورد، به trace کافی نیاز دارید تا بگویید failure از decomposition مربوط به orchestrator آمده، از execution یک specialist، از یک handoff پرافت، یا از shared-state contract. <Term id="trace">trace</Term> و <Term id="evaluation-harness">evaluation harness</Term> را پیش از scale کردن طراحی کنید.
+
+</Note>
