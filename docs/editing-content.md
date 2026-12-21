@@ -7,20 +7,22 @@ All course content is plain Markdown/MDX and JSON. You do not need to touch comp
 | What | Where |
 | --- | --- |
 | Chapters (English) | `src/content/chapters/en/<num>-<slug>.mdx` |
+| Chapters (Farsi) | `src/content/chapters/fa/<num>-<slug>.mdx` (same file names) |
 | Chapter schema | `src/content.config.ts` |
-| Glossary (English) | `src/content/glossary/en.json` |
-| UI labels and client strings | `src/i18n/en.ts` |
+| Glossary (English / Farsi) | `src/content/glossary/en.json`, `src/content/glossary/fa.json` |
+| UI labels and client strings | `src/i18n/en.ts` (shape), `src/i18n/fa.ts` (Farsi) |
 | Chapter layout / quiz rendering | `src/components/ChapterView.astro`, `CheckUnderstanding.astro` |
-| MDX components | `src/components/*.astro` |
+| MDX components | `src/components/*.astro` (labels come from the locale dictionary) |
+| Shared page bodies | `src/views/*.astro`, wrapped by `src/pages/…` and `src/pages/fa/…` |
 
 ## Adding or editing a chapter
 
-1. Create or edit a file named `<num>-<slug>.mdx` in `src/content/chapters/en/`. The filename must match the frontmatter `num` and `slug`; the content check enforces this.
+1. Create or edit a file named `<num>-<slug>.mdx` in `src/content/chapters/en/` — and make the matching edit in `src/content/chapters/fa/` when the change is structural (see [Translating and parity](#translating-and-parity)). The filename must match the frontmatter `num` and `slug`; the content check enforces this.
 2. Fill in the frontmatter (see below).
 3. Write the body in Markdown and use the interactive components where they help.
 4. Run `npm run test:content` and `npm run dev` to check your work.
 
-Chapter 0 is special: its route is `/` (not `/chapters/...`), it is expected to include `<CourseMap />`, and `num` must be `0`. Chapters 1–7 are generated at `/chapters/<slug>/`.
+Chapter 0 is special: its route is the locale root (`/` for English, `/fa/` for Farsi), not `/chapters/...`; it is expected to include `<CourseMap />`, and `num` must be `0`. Chapters 1–7 are generated at `/chapters/<slug>/` (English) and `/fa/chapters/<slug>/` (Farsi).
 
 ### Frontmatter reference
 
@@ -64,7 +66,7 @@ Frontmatter is parsed as **YAML**, not JSX. In particular:
 
 Changing a chapter's `minutes` affects the sidebar and course map automatically. If you change totals, update the expected sum in `scripts/check-content.mjs` (`EXPECTED_MINUTES`) and the wording in the README and instructor notes.
 
-Changing a `slug` changes its URL. Because progress is stored by slug, returning learners will lose completion marks for that chapter. Add a redirect if the course is already public.
+Changing a `slug` changes its URL. Because progress is stored by slug, returning learners will lose completion marks for that chapter. Add a redirect if the course is already public. Slugs must stay identical across locales (the parity check in `test:content` enforces this), otherwise progress and language switching break for that chapter.
 
 ## Writing body content
 
@@ -112,9 +114,9 @@ Links a word or phrase to a glossary entry and renders a click-to-open definitio
 An <Term id="agent-loop">agent loop</Term> repeats observation, decision, and action.
 ```
 
-- `id` must exist in `src/content/glossary/en.json`; the content check fails on unknown ids.
-- The inner label is optional: `<Term id="tool" />` would render the glossary term itself.
-- **Every glossary entry must be linked at least once** across the chapters. If you add a glossary term, use it in a chapter (or remove it from the glossary).
+- `id` must exist in the locale’s glossary (`en.json` for English chapters, `fa.json` for Farsi); the content check fails on unknown ids.
+- The inner label is optional: `<Term id="tool" />` would render the glossary term itself. Farsi chapters use the same English term as the visible label (see the terminology table below) while keeping the `id`.
+- **Every glossary entry must be linked at least once** across the chapters of each locale. If you add a glossary term, use it in a chapter (or remove it from the glossary) and add the matching entry in every locale file with the same `id` and `related` ids.
 
 ### `<Disclosure title="…" subtitle="…">…</Disclosure>`
 
@@ -220,15 +222,19 @@ Renders one of four built-in loop diagrams:
 - `interleaved` — Think → Call tool → Observe
 - `reflection` — Draft → Critique → Revise → Good enough?
 
-`caption` is optional and overrides the default caption. The diagram labels and captions are currently English-only component data.
+`caption` is optional and overrides the default caption. The diagram labels and default captions come from `loops.*` in the active locale dictionary (`src/i18n/en.ts`, `fa.ts`), so Farsi pages get Farsi step labels, captions, and step numbers without touching the MDX.
 
 ### `<ContextAssembly />`
 
-The chapter 1 figure showing how an agent file, runtime context, model, and tool runtime relate. Takes no props and is currently AeroInspect-specific.
+The chapter 1 figure showing how an agent file, runtime context, model, and tool runtime relate. Takes no props and is currently AeroInspect-specific; its labels come from `assembly.*` in the locale dictionary.
+
+### Callout labels and other component chrome
+
+`<KeyIdea>`, `<Note>`, `<Analogy>`, and `<Pitfall>` render the labels from `calloutKey` / `calloutNote` / `calloutAnalogy` / `calloutPitfall` in the active dictionary. Likewise `<Diagnose>` uses `diagnoseLabel`, `diagnoseCorrect`, `diagnoseWrong`; `<PracticePad>` uses `practicePlaceholder` and `client.clear`; `<Checklist>` uses `selfCheck` and `checklistNote`; `<CompareToggle>` uses `compareDefaultLabel` only when no `ariaLabel` is passed. Author-supplied props in MDX override those defaults.
 
 ### “Check your understanding”
 
-Do not write this section in MDX. `ChapterView.astro` renders it automatically after the chapter body from the frontmatter `quiz` array, with the title and instructions from `src/i18n/en.ts`.
+Do not write this section in MDX. `ChapterView.astro` renders it automatically after the chapter body from the frontmatter `quiz` array, with the title and instructions from the active locale dictionary (`src/i18n/en.ts` or `fa.ts`).
 
 How completion works:
 
@@ -239,7 +245,7 @@ How completion works:
 
 ## Glossary workflow
 
-Glossary entries are objects in `src/content/glossary/en.json`:
+Glossary entries are objects in `src/content/glossary/en.json` (and `fa.json`, with the same ids and `related` graph):
 
 ```json
 {
@@ -259,22 +265,78 @@ Rules enforced by `scripts/check-content.mjs`:
 - Every glossary entry is referenced at least once in chapter content.
 - Every `<Term id>` in every chapter resolves to an entry.
 
-Categories are derived from the entries themselves (plus an “All” filter), so adding a new category requires no other edit. The glossary page sorts entries alphabetically by `term`. Definition text is rendered as plain text and appears inside popovers, so keep entries concise (one to two sentences) and avoid Markdown syntax.
+Categories are derived from the entries themselves (plus an “All” filter), so adding a new category requires no other edit. The glossary page sorts entries alphabetically by `term` using the locale’s collation. Definition text is rendered as plain text and appears inside popovers, so keep entries concise (one to two sentences) and avoid Markdown syntax. Farsi category labels are used verbatim in both the glossary chips and the client-side category filter, so keep the set of category strings consistent within `fa.json`.
 
-When you add a term: add the JSON entry, then add a `<Term id="new-term">…</Term>` link at a natural first use in a chapter. When you remove a term: remove all references first.
+When you add a term: add the JSON entry to **every** locale glossary (same `id`, same `related`), then add a `<Term id="new-term">…</Term>` link at a natural first use in each locale’s chapters. When you remove a term: remove all references first.
 
-## Adding a locale (Farsi or another language)
+## Translating and parity
 
-The short version is in the README. In practice:
+Farsi lives alongside English, file-for-file: `src/content/chapters/fa/<num>-<slug>.mdx` mirrors `src/content/chapters/en/…`, `src/content/glossary/fa.json` mirrors `en.json`, and `src/i18n/fa.ts` is typed as `UiStrings` so a missing or misspelled key is a TypeScript error.
 
-1. Copy `src/i18n/en.ts` to `src/i18n/fa.ts`; translate values; set `htmlLang: 'fa'` and `dir: 'rtl'`; register it in `src/i18n/index.ts` (`locales`, `dictionaries`).
-2. Copy `src/content/glossary/en.json` to `fa.json`, translate `term`, `category`, `definition`; register it in `src/lib/glossary.ts`.
-3. Copy the eight chapter files to `src/content/chapters/fa/` and translate titles, summaries, objectives, body, and quizzes. Keep `num`, `minutes`, and `slug` aligned with English unless you are intentionally changing structure. If you translate quiz option order, update `answer` indices accordingly.
-4. Run `node scripts/check-content.mjs fa`.
-5. Add locale-aware routing and a language switch. Until that exists, `ui` always resolves to `defaultLocale`; the components read it as a module constant.
-6. RTL specifics: add the Persian font to `--fa` (already referenced by `html[dir='rtl'] body`), check tables and code blocks, and verify the mobile drawer (CSS already flips the off-canvas direction). `LoopDiagram`, `ContextAssembly`, and code blocks stay LTR. Content-level directional words such as “left/right” should be phrased spatially or reviewed per language.
+**Translate:** `title`, `shortTitle`, `summary`, `objectives`, quiz `label` / `prompt` / `options` / `explain`, headings, prose, table cells, and the human-visible props of MDX components (`labels`, `ariaLabel`, `title`, `subtitle`, `prompt`, `placeholder`, `options`, `explain`, Checklist `items`) plus the visible text inside `<Term>` tags (which stays the English term — see below).
 
-`scripts/check-content.mjs` accepts a locale argument and falls back to `en`. Remember that the content timestamps/provenance fields are not stored in frontmatter; record author and review notes in Git history or a separate ledger if you need an audit trail.
+**Keep unchanged:** `num`, `slug`, `minutes`, every quiz `id` and `answer` index, the option order and count, component names and identifier-like props (`id`, `pattern`, `slot`, `start`, `answer`), PracticePad/Checklist `id`s (they are storage keys shared across languages), all `<Term id>` values, and everything inside fenced code blocks, inline code, and `code={\`…\`}` template literals.
+
+**Persian style guide used in this course:**
+
+- **Keep specialized terms in English.** Like the reference intro course, specialized nouns stay in English (Latin script) inside the Persian sentence; everyday words, verbs, and connectors are Farsi. So it is «یک agent در یک environment قرار می‌گیرد و در یک loop مشاهده می‌کند، تصمیم می‌گیرد و action انجام می‌دهد», not a Persian coinage for each term. This applies to prose, headings, tables, quizzes, component props, and glossary definitions alike.
+- Beyond the 59 glossary terms, recurring technical nouns also stay English: prompt, model, LLM, token, context, state, memory, runtime, schema, API, JSON, YAML, Markdown, instruction, plan, reasoning, configuration, workflow, verifier/validator, planner, gateway, benchmark, retry, timeout, budget, cost, latency, deploy/rollout/rollback, trace, log, policy, credential, constraint, toolset, session, endpoint, service account, test case. Everyday words stay Persian: goal (هدف), task (کار/وظیفه), step (گام), error/failure (خطا/خرابی), result (نتیجه), report (گزارش), question (پرسش), answer (پاسخ), review (بازبینی), example (مثال), time (زمان), file (فایل), sensor (حسگر), test (آزمون), rule (قاعده), limit (سقف/محدودیت).
+- Formal written Persian, precise and non-hype; running examples keep their English names (AeroInspect, ForgeFlow, SimPilot); formats and identifiers stay in Latin script (`v1.6`, `P2`).
+- Attach Persian plurals to Latin terms with ZWNJ: «agentها»، «toolها»، «promptها»، «loopها» — or rephrase.
+- Use ZWNJ (نیم‌فاصله) in Persian compounds such as می‌شود، برنامه‌ریزی; Persian comma «،» and question mark «؟»; guillemets «…» for quotes and to avoid escaping double quotes inside JSX props.
+- Persian digits (۰۱۲۳۴۵۶۷۸۹) in prose and UI numbers; Latin digits inside code, traces, identifiers, and versions.
+- In YAML frontmatter, double-quote every translated string. Never use JSX `options={[…]}` syntax in frontmatter — it is plain YAML there.
+- Glossary `term` values in `fa.json` and the visible label inside `<Term id="…">` both use the English canonical term. Mapping of `id` → text:
+
+| id | term | id | term |
+| --- | --- | --- | --- |
+| `agent` | agent | `agent-loop` | agent loop |
+| `environment` | environment | `observation` | observation |
+| `action` | action | `tool` | tool |
+| `tool-call` | tool call | `simulated-thinking` | simulated thinking |
+| `agent-configuration-file` | agent configuration file | `deterministic-boundary` | deterministic boundary |
+| `trajectory` | trajectory | `autonomy-level` | autonomy level |
+| `reactive-loop` | reactive loop | `plan-then-execute` | plan-then-execute |
+| `interleaved-reasoning` | interleaved reasoning | `re-act` | ReAct |
+| `reflection-loop` | reflection loop | `human-in-the-loop` | human-in-the-loop (HITL) |
+| `stop-condition` | stop condition | `escalation` | escalation |
+| `reflection` | reflection | `context-window` | context window |
+| `context-pollution` | context pollution | `goal-drift` | goal drift |
+| `short-term-memory` | short-term memory | `long-term-memory` | long-term memory |
+| `external-memory` | external memory | `memory-policy` | memory policy |
+| `compaction` | compaction | `shared-state` | shared state |
+| `orchestrator` | orchestrator | `specialist-agent` | specialist agent |
+| `hierarchical-pattern` | hierarchical pattern | `peer-pattern` | peer pattern |
+| `handoff` | handoff | `local-deployment` | local deployment |
+| `hosted-deployment` | hosted deployment | `hybrid-deployment` | hybrid deployment |
+| `observability` | observability | `trace` | trace |
+| `cost-budget` | cost budget | `sandbox` | sandbox |
+| `least-privilege` | least privilege | `guardrail` | guardrail |
+| `dry-run` | dry run | `idempotency` | idempotency |
+| `checkpoint` | checkpoint | `long-running` | long-running agent |
+| `version-pinning` | version pinning | `shadow-deployment` | shadow deployment |
+| `canary-release` | canary release | `evaluation-harness` | evaluation harness |
+| `golden-set` | golden set | `regression-eval` | regression evaluation |
+| `rubric` | rubric | `task-success-rate` | task success rate |
+| `failure-taxonomy` | failure taxonomy | `mcp` | Model Context Protocol (MCP) |
+| `skill` | skill | | |
+
+**What `npm run test:content` enforces for parity** (when both locales are present):
+
+- same chapters with the same `num`, `slug`, and `minutes` (so the total stays 240 per locale)
+- same number of quiz questions, same quiz ids; a warning if option counts or answer indices differ from English
+- identical PracticePad and Checklist storage ids (so a learner switching languages keeps drafts and ticks)
+- identical glossary ids and `related` graphs in `fa.json` and `en.json`
+
+`node scripts/check-content.mjs en` or `… fa` checks a single locale (and skips parity). Remember that content timestamps/provenance fields are not stored in frontmatter; record author and review notes in Git history or a separate ledger if you need an audit trail.
+
+## RTL specifics
+
+- The page shell sets `<html lang dir>` from the locale dictionary (`fa.ts` sets `lang: 'fa'`, `dir: 'rtl'`). Styles use CSS logical properties so most layout flips automatically.
+- `html[dir='rtl']` rules in `src/styles/global.css` reset letter-spacing/uppercase on small-caps labels (they break Arabic-script joining), flip the mobile off-canvas drawer, give step diagrams (`LoopDiagram`) and the `ContextAssembly` figure RTL order, and keep code blocks, traces, and inline code left-to-right.
+- Chapter navigation arrows come from `prevArrow` / `nextArrow` in the locale dictionary (reversed for RTL).
+- Tables scroll horizontally in either direction; check long Farsi tables and dialogs in a browser when adding content.
+- Content-level directional words such as “left/right” should be phrased spatially or reviewed per language.
 
 ## Verification checklist for authors
 
@@ -295,5 +357,6 @@ The content check reports:
 - leftover `{{ … }}` placeholders
 - glossary terms never referenced, unknown term ids, or self-referencing related ids
 - missing `slot="a"` / `slot="b"` in a `CompareToggle`
+- when checking every locale: translation parity errors (slug, minutes, quiz ids, storage ids, glossary ids/relations) and warnings for quiz layout differences
 
 Fix errors before committing. `docs/editing-content.md` is the source of truth for component props; if you add a new component or prop, update this file and the allowed-component list in `scripts/check-content.mjs`.

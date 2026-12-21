@@ -131,11 +131,11 @@ No. Progress lives in `localStorage` only. There is no login, backend, or analyt
 It is written as an engineering framework with named conventions rather than product endorsements. Product features and model capabilities change quickly; the design questions, failure modes, and review practices age much more slowly.
 
 **“Can I teach this in Farsi or another language?”**
-The course is architected for translation but currently ships English-only. Options:
+Yes — the site ships a complete **Farsi edition** alongside English. Use the language button in the header (or open `/fa/` directly) to switch; the header switch moves between the two editions of the current page and remembers the choice for next time. Both editions share the same progress, practice drafts, and checklist ticks, so learners can move between them freely.
 
-- Assign the capstone and discussion in the local language while learners read the English text.
-- Translate the UI (`src/i18n`) and glossary first; those give the biggest comprehension gain per effort.
-- For a full Farsi edition, translate the eight chapter files and add locale-aware routes; see the README’s “Adding a second language and RTL” section. Budget time for RTL review of tables, diagrams, and code blocks, and for replacing English component labels in `Callout`, `LoopDiagram`, and `ContextAssembly`.
+- Farsi pages are fully right-to-left and keep specialized terms in English (`agent`, `loop`, `context`, `evaluation harness`, …) with Persian prose around them, matching how Iranian engineering teams write about the field.
+- To teach from the Farsi edition, reference the English terms on the slides as well — they are what learners will meet in code, vendor docs, and the English edition.
+- For another language, see the “Adding another locale” section of the README; the content checks enforce structural parity with English (same slugs, minutes, quiz ids/answers, storage ids, and glossary graph).
 
 **“The glossary popovers do not open.”**
 They require JavaScript. On paper handouts or in locked-down PDF exports, the glossary page remains readable without the popovers; inline underlined terms still make sense as vocabulary markers.
