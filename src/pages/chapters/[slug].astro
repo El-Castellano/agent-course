@@ -1,12 +1,10 @@
 ---
 import type { GetStaticPaths } from 'astro';
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import ChapterView from '../../components/ChapterView.astro';
+import ChapterPageView from '../../views/ChapterPageView.astro';
 import { getChapters, type ChapterEntry } from '../../lib/content';
-import { ui } from '../../i18n';
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  const chapters = await getChapters();
+  const chapters = await getChapters('en');
   return chapters
     .filter((chapter) => chapter.data.num > 0)
     .map((chapter) => ({
@@ -21,13 +19,6 @@ interface Props {
 }
 
 const { chapter, chapters } = Astro.props;
-const { data } = chapter;
 ---
 
-<BaseLayout
-  title={`${ui.chapter} ${data.num}: ${data.title} — ${ui.courseTitle}`}
-  description={data.summary}
-  active={data.slug}
->
-  <ChapterView chapter={chapter} chapters={chapters} />
-</BaseLayout>
+<ChapterPageView chapter={chapter} chapters={chapters} />

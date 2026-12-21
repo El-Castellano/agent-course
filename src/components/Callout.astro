@@ -1,15 +1,19 @@
 ---
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
 interface Props {
   kind: 'key' | 'note' | 'analogy' | 'pitfall';
 }
 
 const { kind } = Astro.props;
+const ui = getUi(localeFromUrl(Astro.url));
 
 const labels = {
-  key: 'Key idea',
-  note: 'Note',
-  analogy: 'Analogy',
-  pitfall: 'Pitfall',
+  key: ui.calloutKey,
+  note: ui.calloutNote,
+  analogy: ui.calloutAnalogy,
+  pitfall: ui.calloutPitfall,
 } as const;
 ---
 

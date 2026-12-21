@@ -1,12 +1,14 @@
 ---
 import { findTerm } from '../lib/glossary';
+import { localeFromUrl } from '../lib/url';
 
 interface Props {
   id: string;
 }
 
 const { id } = Astro.props;
-const entry = findTerm(id);
+const locale = localeFromUrl(Astro.url);
+const entry = findTerm(id, locale);
 const hasLabel = Astro.slots.has('default');
 ---
 

@@ -2,8 +2,8 @@
 import { render } from 'astro:content';
 import type { ChapterEntry } from '../lib/content';
 import { chapterHref } from '../lib/content';
-import { ui } from '../i18n';
-import { href } from '../lib/url';
+import { formatNumber, getUi } from '../i18n';
+import { href, localeFromUrl } from '../lib/url';
 import CheckUnderstanding from './CheckUnderstanding.astro';
 import KeyIdea from './KeyIdea.astro';
 import Note from './Note.astro';
@@ -26,6 +26,8 @@ interface Props {
 
 const { chapter, chapters } = Astro.props;
 const { data } = chapter;
+const locale = localeFromUrl(Astro.url);
+const ui = getUi(locale);
 const { Content } = await render(chapter);
 
 const components = {
@@ -47,10 +49,13 @@ const components = {
 const index = chapters.findIndex((c) => c.data.slug === data.slug);
 const prev = index > 0 ? chapters[index - 1] : null;
 const next = index < chapters.length - 1 ? chapters[index + 1] : null;
+const minutes = formatNumber(data.minutes, ui.digits);
 const kicker =
   data.num === 0
-    ? `${ui.welcome} · ${data.minutes} ${ui.minutes}`
-    : `${ui.chapter} ${data.num} · ${data.minutes} ${ui.minutes}`;
+    ? `${ui.welcome} · ${minutes} ${ui.minutes}`
+    : `${ui.chapter} ${formatNumber(data.num, ui.digits)} · ${minutes} ${ui.minutes}`;
+const chapterLabel = (num: number, shortTitle: string) =>
+  `${ui.chapter} ${formatNumber(num, ui.digits)}: ${shortTitle}`;
 ---
 
 <article class="chapter">
@@ -76,8 +81,9 @@ const kicker =
   <nav class="chapter-nav" aria-label={ui.chapterNavAria}>
     {
       prev ? (
-        <a class="btn ghost" href={chapterHref(prev)}>
-          ← {prev.data.num === 0 ? prev.data.shortTitle : `${ui.chapter} ${prev.data.num}: ${prev.data.shortTitle}`}
+        <a class="btn ghost" href={chapterHref(prev, locale)}>
+          {ui.prevArrow}{' '}
+          {prev.data.num === 0 ? prev.data.shortTitle : chapterLabel(prev.data.num, prev.data.shortTitle)}
         </a>
       ) : (
         <span />
@@ -85,12 +91,12 @@ const kicker =
     }
     {
       next ? (
-        <a class="btn" href={chapterHref(next)}>
-          {ui.chapter} {next.data.num}: {next.data.shortTitle} →
+        <a class="btn" href={chapterHref(next, locale)}>
+          {chapterLabel(next.data.num, next.data.shortTitle)} {ui.nextArrow}
         </a>
       ) : (
-        <a class="btn" href={href('/progress/')}>
-          {ui.navProgress} →
+        <a class="btn" href={href('/progress/', locale)}>
+          {ui.navProgress} {ui.nextArrow}
         </a>
       )
     }

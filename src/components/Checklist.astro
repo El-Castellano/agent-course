@@ -1,5 +1,6 @@
 ---
-import { ui } from '../i18n';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
 
 interface Props {
   id: string;
@@ -7,11 +8,12 @@ interface Props {
   title?: string;
 }
 
-const { id, items, title = ui.selfCheck } = Astro.props;
+const { id, items, title } = Astro.props;
+const ui = getUi(localeFromUrl(Astro.url));
 ---
 
 <div class="checklist-box" data-checklist data-checklist-id={id}>
-  <p class="checklist-title">{title}</p>
+  <p class="checklist-title">{title ?? ui.selfCheck}</p>
   <ul class="checklist">
     {
       items.map((item, index) => (

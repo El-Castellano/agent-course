@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ChapterView from '../components/ChapterView.astro';
+import { getChapters } from '../lib/content';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const locale = localeFromUrl(Astro.url);
+const ui = getUi(locale);
+const chapters = await getChapters(locale);
+const welcome = chapters.find((c) => c.data.num === 0);
+if (!welcome) throw new Error(`Chapter 0 is missing from src/content/chapters/${locale}/`);
+---
+
+<BaseLayout
+  title={`${welcome.data.title} — ${ui.courseTitle}`}
+  description={welcome.data.summary}
+  active={welcome.data.slug}
+>
+  <ChapterView chapter={welcome} chapters={chapters} />
+</BaseLayout>

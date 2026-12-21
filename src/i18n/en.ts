@@ -1,11 +1,17 @@
 /**
  * English UI strings. All interface copy lives here so another locale can be
  * added without touching components. See src/i18n/index.ts.
+ *
+ * `fa.ts` is typed against `UiStrings`, so adding a key here is a compile
+ * error until the Farsi dictionary defines it too.
  */
+export type DigitStyle = 'latin' | 'fa';
+
 export const en = {
   localeName: 'English',
   htmlLang: 'en',
-  dir: 'ltr',
+  dir: 'ltr' as 'ltr' | 'rtl',
+  digits: 'latin' as DigitStyle,
   courseTitle: 'Agentic AI — Architecture in Practice',
   siteTitle: 'Agentic AI',
   siteTagline: 'Architecture in Practice',
@@ -16,6 +22,9 @@ export const en = {
   closeMenu: 'Close navigation',
   themeToDark: 'Switch to dark theme',
   themeToLight: 'Switch to light theme',
+  langSwitchTo: 'فارسی',
+  langSwitchAria: 'Switch language to Farsi',
+  langSwitchTitle: 'Read this course in Farsi',
   navStart: 'Start',
   navChapters: 'Chapters',
   navReference: 'Reference',
@@ -35,6 +44,8 @@ export const en = {
   chapterComplete: 'Chapter complete',
   previous: 'Previous',
   next: 'Next',
+  prevArrow: '←',
+  nextArrow: '→',
   backToCourse: 'Back to course',
   glossaryTitle: 'Glossary',
   glossaryIntro:
@@ -76,6 +87,86 @@ export const en = {
   viewChapter: 'Open chapter',
   notFoundTitle: 'Page not found',
   notFoundBody: 'That route does not exist. The course starts at Chapter 0.',
+  calloutKey: 'Key idea',
+  calloutNote: 'Note',
+  calloutAnalogy: 'Analogy',
+  calloutPitfall: 'Pitfall',
+  diagnoseLabel: 'Diagnose this failure',
+  diagnoseCorrect: 'That is the key issue.',
+  diagnoseWrong: 'Not the strongest diagnosis. Try another option.',
+  compareDefaultLabel: 'Compare options',
+  practicePlaceholder: 'Write your draft here.',
+  loops: {
+    reactive: {
+      title: 'Reactive loop',
+      loop: 'Repeat immediately - no persistent multi-step plan',
+      caption:
+        'Reactive: each turn responds to the latest observation. Simple and fast, but short-sighted.',
+      steps: [
+        { label: 'Observe', note: 'Read the environment' },
+        { label: 'Choose one action', note: 'Cheapest plausible next step' },
+        { label: 'Act', note: 'Call a tool or change state' },
+      ],
+    },
+    plan: {
+      title: 'Plan-then-execute',
+      loop: 'Loop within the plan; replan only on an explicit trigger',
+      caption:
+        'Plan-then-execute: commit to a sequence, then run it. Efficient, but fragile if conditions change.',
+      steps: [
+        { label: 'Observe task', note: 'Read goal and constraints' },
+        { label: 'Draft plan', note: 'Ordered steps chosen up front' },
+        { label: 'Execute step', note: 'Run the next planned step' },
+        { label: 'Steps left?', note: '' },
+      ],
+    },
+    interleaved: {
+      title: 'Interleaved reasoning + tools',
+      loop: 'Think → act → observe again, under step and cost budgets',
+      caption:
+        'Interleaved: re-decide after every observation. The most flexible default for open-ended tool work.',
+      steps: [
+        { label: 'Think', note: 'Choose next step from current evidence' },
+        { label: 'Call tool', note: 'Act in the environment' },
+        { label: 'Observe', note: 'Read the real result' },
+      ],
+    },
+    reflection: {
+      title: 'Reflection / critique loop',
+      loop: 'Stop on acceptance or at a hard iteration cap',
+      caption:
+        'Reflection: add a verification step and bounded revisions. Independent feedback beats self-praise.',
+      steps: [
+        { label: 'Draft', note: 'Produce an artifact or answer' },
+        { label: 'Critique', note: 'Check against rubric, tests, or sensors' },
+        { label: 'Revise', note: 'Fix specific defects' },
+        { label: 'Good enough?', note: '' },
+      ],
+    },
+  },
+  assembly: {
+    configTag: 'Configuration file',
+    configDetail: 'Role · scope · tools · memory policy · constraints · output contract · escalation rules',
+    arrow1: 'combined at runtime with',
+    runtimeTag: 'Runtime context assembled for each model call',
+    runtimeItems: [
+      'System / developer instructions derived from the agent file',
+      'Current task, plan, and compact working state',
+      'Schemas and descriptions of available tools',
+      'Retrieved records or recent observations',
+    ],
+    arrow2: 'one model call',
+    modelTag: 'Model',
+    modelStrong: 'Produces the next message or tool call',
+    modelDetail: 'Probabilistic. Influenced by instructions, not bound by them.',
+    arrow3: 'proposed tool call',
+    toolTag: 'Tool runtime - the deterministic boundary',
+    toolStrong: 'Validate · authorize · execute · return observation',
+    toolDetail: 'Hard limits (geofence, permissions, schema, rate limits) belong here, in code.',
+    captionPre: "The Markdown file travels into the model's context as text. What the agent is allowed to",
+    captionEm: 'do',
+    captionPost: 'is enforced by the runtime that exposes the tools.',
+  },
   /** Strings used by the client script (src/scripts/app.ts). */
   client: {
     themeToDark: 'Switch to dark theme',
@@ -93,14 +184,16 @@ export const en = {
     savedLocally: 'Saved locally in this browser.',
     saveUnavailable: 'Local saving is unavailable in this browser.',
     cleared: 'Cleared.',
+    clear: 'Clear',
     copy: 'Copy',
     copied: 'Copied',
     copyFailed: 'Copy failed',
-    chapterZero: 'Chapter 0',
-    upNextDefault: 'Up next: Chapter 0',
+    minutesShort: 'min',
+    digits: 'latin' as DigitStyle,
     resetConfirm: 'Reset all saved progress on this device?',
+    homeHref: '/',
   },
-} as const;
+};
 
 export type UiStrings = typeof en;
 export type ClientStrings = UiStrings['client'];

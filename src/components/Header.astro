@@ -1,6 +1,18 @@
 ---
-import { ui } from '../i18n';
-import { href } from '../lib/url';
+import { getUi, otherLocale } from '../i18n';
+import { href, localeFromUrl } from '../lib/url';
+
+interface Props {
+  /** Locale-neutral path of the current page, for the language switch link. */
+  path?: string;
+}
+
+const { path = '/' } = Astro.props;
+const locale = localeFromUrl(Astro.url);
+const ui = getUi(locale);
+const targetLocale = otherLocale(locale);
+const targetUi = getUi(targetLocale);
+const switchHref = href(path, targetLocale);
 ---
 
 <header class="site-header">
@@ -14,7 +26,7 @@ import { href } from '../lib/url';
   >
     ☰
   </button>
-  <a class="site-title" href={href('/')}>
+  <a class="site-title" href={href('/', locale)}>
     <span class="site-title-main">{ui.siteTitle}</span>
     <span class="site-title-sub">{ui.siteTagline}</span>
   </a>
@@ -25,8 +37,19 @@ import { href } from '../lib/url';
     </div>
     <span data-progress-pct>0%</span>
   </div>
-  <a class="icon-btn header-link" href={href('/glossary/')} title={ui.navGlossary}>
-    <span aria-hidden="true">A–Z</span>
+  <a
+    class="icon-btn header-lang"
+    href={switchHref}
+    data-lang-switch={targetLocale}
+    hreflang={targetUi.htmlLang}
+    lang={targetUi.htmlLang}
+    title={ui.langSwitchTitle}
+    aria-label={ui.langSwitchAria}
+  >
+    <span lang={targetUi.htmlLang} dir={targetUi.dir}>{ui.langSwitchTo}</span>
+  </a>
+  <a class="icon-btn header-link" href={href('/glossary/', locale)} title={ui.navGlossary}>
+    <span aria-hidden="true">A-Z</span>
     <span class="sr-only">{ui.navGlossary}</span>
   </a>
   <button

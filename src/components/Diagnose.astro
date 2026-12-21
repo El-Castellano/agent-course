@@ -1,4 +1,7 @@
 ---
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
 interface Props {
   title: string;
   label?: string;
@@ -9,12 +12,13 @@ interface Props {
   explain: string;
 }
 
-const { title, label = 'Diagnose this failure', code, prompt, options, answer, explain } = Astro.props;
+const { title, label, code, prompt, options, answer, explain } = Astro.props;
+const ui = getUi(localeFromUrl(Astro.url));
 const letters = 'ABCDEF';
 ---
 
 <section class="inline-check diagnose" data-inline-check data-answer={answer} aria-label={title}>
-  <p class="diagnose-label">{label}</p>
+  <p class="diagnose-label">{label ?? ui.diagnoseLabel}</p>
   <h3 class="diagnose-title">{title}</h3>
   {code && <pre class="diagnose-code"><code>{code}</code></pre>}
   <p class="check-q">{prompt}</p>
@@ -36,10 +40,10 @@ const letters = 'ABCDEF';
   </div>
   <div aria-live="polite">
     <div class="feedback ok" data-feedback="ok" hidden>
-      <strong>That is the key issue.</strong> {explain}
+      <strong>{ui.diagnoseCorrect}</strong> {explain}
     </div>
     <div class="feedback no" data-feedback="no" hidden>
-      Not the strongest diagnosis. Try another option.
+      {ui.diagnoseWrong}
     </div>
   </div>
 </section>

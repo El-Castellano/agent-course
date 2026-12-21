@@ -1,8 +1,8 @@
 ---
 import type { ChapterEntry } from '../lib/content';
 import { chapterHref } from '../lib/content';
-import { ui } from '../i18n';
-import { href } from '../lib/url';
+import { formatNumber, getUi } from '../i18n';
+import { href, localeFromUrl } from '../lib/url';
 
 interface Props {
   chapters: ChapterEntry[];
@@ -10,6 +10,8 @@ interface Props {
 }
 
 const { chapters, active } = Astro.props;
+const locale = localeFromUrl(Astro.url);
+const ui = getUi(locale);
 const home = chapters.find((c) => c.data.num === 0);
 const rest = chapters.filter((c) => c.data.num !== 0);
 ---
@@ -22,14 +24,16 @@ const rest = chapters.filter((c) => c.data.num !== 0);
         <div class="nav-group-label">{ui.navStart}</div>
         <a
           class="nav-link"
-          href={chapterHref(home)}
+          href={chapterHref(home, locale)}
           aria-current={active === home.data.slug ? 'page' : undefined}
           data-nav-chapter={home.data.slug}
         >
-          <span class="nav-num">{home.data.num}</span>
+          <span class="nav-num">{formatNumber(home.data.num, ui.digits)}</span>
           <span class="nav-body">
             <span class="nav-title">{home.data.shortTitle}</span>
-            <span class="nav-meta">{home.data.minutes} {ui.minutes}</span>
+            <span class="nav-meta">
+              {formatNumber(home.data.minutes, ui.digits)} {ui.minutes}
+            </span>
           </span>
           <span class="done-dot" data-nav-done={home.data.slug} aria-hidden="true" hidden>
             ✓
@@ -44,14 +48,16 @@ const rest = chapters.filter((c) => c.data.num !== 0);
     rest.map((chapter) => (
       <a
         class="nav-link"
-        href={chapterHref(chapter)}
+        href={chapterHref(chapter, locale)}
         aria-current={active === chapter.data.slug ? 'page' : undefined}
         data-nav-chapter={chapter.data.slug}
       >
-        <span class="nav-num">{chapter.data.num}</span>
+        <span class="nav-num">{formatNumber(chapter.data.num, ui.digits)}</span>
         <span class="nav-body">
           <span class="nav-title">{chapter.data.shortTitle}</span>
-          <span class="nav-meta">{chapter.data.minutes} {ui.minutes}</span>
+          <span class="nav-meta">
+            {formatNumber(chapter.data.minutes, ui.digits)} {ui.minutes}
+          </span>
         </span>
         <span class="done-dot" data-nav-done={chapter.data.slug} aria-hidden="true" hidden>
           ✓
@@ -63,17 +69,17 @@ const rest = chapters.filter((c) => c.data.num !== 0);
   <div class="nav-group-label">{ui.navReference}</div>
   <a
     class="nav-link"
-    href={href('/glossary/')}
+    href={href('/glossary/', locale)}
     aria-current={active === 'glossary' ? 'page' : undefined}
   >
-    <span class="nav-num" aria-hidden="true">§</span>
+    <span class="nav-num" aria-hidden="true">A-Z</span>
     <span class="nav-body">
       <span class="nav-title">{ui.navGlossary}</span>
     </span>
   </a>
   <a
     class="nav-link"
-    href={href('/progress/')}
+    href={href('/progress/', locale)}
     aria-current={active === 'progress' ? 'page' : undefined}
   >
     <span class="nav-num" aria-hidden="true">%</span>
@@ -85,7 +91,9 @@ const rest = chapters.filter((c) => c.data.num !== 0);
   <div class="sidebar-progress">
     <div class="sidebar-progress-head">
       <span>{ui.courseProgress}</span>
-      <span data-progress-count>0 / {chapters.length}</span>
+      <span data-progress-count>
+        {formatNumber(0, ui.digits)} / {formatNumber(chapters.length, ui.digits)}
+      </span>
     </div>
     <div class="progress-track wide">
       <div class="progress-fill" data-progress-fill style="width: 0%"></div>

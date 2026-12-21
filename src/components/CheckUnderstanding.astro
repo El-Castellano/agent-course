@@ -1,5 +1,6 @@
 ---
-import { ui } from '../i18n';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
 
 interface QuizQuestion {
   id: string;
@@ -16,6 +17,7 @@ interface Props {
 }
 
 const { chapterId, questions } = Astro.props;
+const ui = getUi(localeFromUrl(Astro.url));
 const letters = 'ABCDEF';
 ---
 

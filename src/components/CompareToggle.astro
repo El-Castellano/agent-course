@@ -1,15 +1,19 @@
 ---
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
 interface Props {
   labels: string[];
   ariaLabel?: string;
   start?: number;
 }
 
-const { labels, ariaLabel = 'Compare options', start = 0 } = Astro.props;
+const { labels, ariaLabel, start = 0 } = Astro.props;
+const ui = getUi(localeFromUrl(Astro.url));
 ---
 
 <div class="compare" data-compare>
-  <div class="compare-tabs" role="tablist" aria-label={ariaLabel}>
+  <div class="compare-tabs" role="tablist" aria-label={ariaLabel ?? ui.compareDefaultLabel}>
     {
       labels.map((label, index) => (
         <button

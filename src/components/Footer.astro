@@ -1,5 +1,8 @@
 ---
-import { ui } from '../i18n';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
 ---
 
 <footer class="site-footer">

@@ -1,8 +1,11 @@
 ---
 import { getChapters, chapterHref } from '../lib/content';
-import { ui } from '../i18n';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
 
-const chapters = await getChapters();
+const locale = localeFromUrl(Astro.url);
+const ui = getUi(locale);
+const chapters = await getChapters(locale);
 const totalMinutes = chapters.reduce((sum, c) => sum + c.data.minutes, 0);
 ---
 
@@ -13,7 +16,7 @@ const totalMinutes = chapters.reduce((sum, c) => sum + c.data.minutes, 0);
       <h2 id="course-map-title">{ui.courseMapHeadline}</h2>
     </div>
     <p class="course-map-meta" aria-label={ui.courseMapTotalLabel}>
-      {chapters.length} {ui.courseMapStops} · {totalMinutes} {ui.minutes}
+      {formatNumber(chapters.length, ui.digits)} {ui.courseMapStops} · {formatNumber(totalMinutes, ui.digits)} {ui.minutes}
     </p>
   </div>
   <p class="course-map-intro">{ui.courseMapIntro}</p>
@@ -23,12 +26,14 @@ const totalMinutes = chapters.reduce((sum, c) => sum + c.data.minutes, 0);
         <li class="course-map-item">
           <a
             class="course-map-node"
-            href={chapterHref(chapter)}
+            href={chapterHref(chapter, locale)}
             data-map-chapter={chapter.data.slug}
           >
             <span class="map-top">
-              <span class="map-num">{chapter.data.num}</span>
-              <span class="map-min">{chapter.data.minutes} {ui.minutes}</span>
+              <span class="map-num">{formatNumber(chapter.data.num, ui.digits)}</span>
+              <span class="map-min">
+                {formatNumber(chapter.data.minutes, ui.digits)} {ui.minutes}
+              </span>
               <span class="map-done" data-map-done={chapter.data.slug} aria-hidden="true">
                 ✓
               </span>

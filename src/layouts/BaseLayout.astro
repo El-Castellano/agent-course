@@ -4,7 +4,8 @@ import Header from '../components/Header.astro';
 import Sidebar from '../components/Sidebar.astro';
 import Footer from '../components/Footer.astro';
 import { getChapters, chapterHref } from '../lib/content';
-import { ui } from '../i18n';
+import { getUi } from '../i18n';
+import { href, localeFromUrl, neutralPathFromUrl } from '../lib/url';
 import '../styles/global.css';
 
 interface Props {
@@ -14,30 +15,43 @@ interface Props {
 }
 
 const { title, description, active = '' } = Astro.props;
-const chapters = await getChapters();
+const locale = localeFromUrl(Astro.url);
+const ui = getUi(locale);
+const chapters = await getChapters(locale);
+// The 404 page passes no `active`; its language switch points at the other locale's home.
+const pagePath = active ? neutralPathFromUrl(Astro.url) : '/';
 const clientCourseData = chapters.map((c) => ({
   slug: c.data.slug,
   num: c.data.num,
   title: c.data.shortTitle,
   minutes: c.data.minutes,
-  href: chapterHref(c),
+  href: chapterHref(c, locale),
 }));
-// The client script reads both the course table and its UI strings from this
-// single JSON island, so adding a locale never requires editing app.ts.
+// The client script reads the course table, its UI strings, and the locale
+// from this single JSON island, so adding a locale never requires editing app.ts.
 const serializedSiteData = JSON.stringify({
+  locale,
   course: clientCourseData,
-  strings: ui.client,
+  strings: { ...ui.client, homeHref: href('/', locale) },
 }).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
-<html lang={ui.htmlLang} dir={ui.dir}>
+<html
+  lang={ui.htmlLang}
+  dir={ui.dir}
+  data-locale={locale}
+  data-page-path={pagePath}
+  data-lang-redirect={active && pagePath === '/' ? 'true' : 'false'}
+  data-root-en={href('/', 'en')}
+  data-root-fa={href('/', 'fa')}
+>
   <head>
-    <BaseHead title={title} description={description} />
+    <BaseHead title={title} description={description} path={pagePath} />
   </head>
   <body>
     <a class="skip-link" href="#main">{ui.skipToContent}</a>
-    <Header />
+    <Header path={pagePath} />
     <div class="shell">
       <Sidebar chapters={chapters} active={active} />
       <main id="main" tabindex="-1">

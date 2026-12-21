@@ -1,4 +1,7 @@
 ---
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
 interface Props {
   id: string;
   prompt: string;
@@ -6,7 +9,8 @@ interface Props {
   rows?: number;
 }
 
-const { id, prompt, placeholder = 'Write your draft here…', rows = 10 } = Astro.props;
+const { id, prompt, placeholder, rows = 10 } = Astro.props;
+const ui = getUi(localeFromUrl(Astro.url));
 ---
 
 <div class="practice-pad" data-practice-pad data-practice-id={id}>
@@ -16,11 +20,11 @@ const { id, prompt, placeholder = 'Write your draft here…', rows = 10 } = Astr
     class="practice-textarea"
     data-practice-input
     rows={rows}
-    placeholder={placeholder}
+    placeholder={placeholder ?? ui.practicePlaceholder}
     spellcheck="true"
   ></textarea>
   <div class="practice-foot">
-    <span class="practice-status" data-practice-status aria-live="polite">Saved locally in this browser.</span>
-    <button type="button" class="btn ghost small" data-practice-clear>Clear</button>
+    <span class="practice-status" data-practice-status aria-live="polite">{ui.client.savedLocally}</span>
+    <button type="button" class="btn ghost small" data-practice-clear>{ui.client.clear}</button>
   </div>
 </div>

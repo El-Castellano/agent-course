@@ -8,6 +8,7 @@ import type { ClientStrings } from '../i18n/en';
 
 const PROGRESS_KEY = 'agentic-ai-arch-progress-v1';
 const THEME_KEY = 'agentic-ai-arch-theme';
+const LANG_KEY = 'agentic-ai-arch-lang';
 const PRACTICE_PREFIX = 'agentic-ai-arch-practice-';
 const CHECKLIST_PREFIX = 'agentic-ai-arch-checklist-';
 
@@ -39,12 +40,14 @@ const FALLBACK_STRINGS: ClientStrings = {
   savedLocally: 'Saved locally in this browser.',
   saveUnavailable: 'Local saving is unavailable in this browser.',
   cleared: 'Cleared.',
+  clear: 'Clear',
   copy: 'Copy',
   copied: 'Copied',
   copyFailed: 'Copy failed',
-  chapterZero: 'Chapter 0',
-  upNextDefault: 'Up next: Chapter 0',
+  minutesShort: 'min',
+  digits: 'latin',
   resetConfirm: 'Reset all saved progress on this device?',
+  homeHref: '/',
 };
 
 function readSiteData(): { course: CourseItem[]; strings: ClientStrings } {
@@ -67,6 +70,13 @@ function readSiteData(): { course: CourseItem[]; strings: ClientStrings } {
 const siteData = readSiteData();
 const courseData = siteData.course;
 const t = siteData.strings;
+
+/** Format a number with the active locale's digits (Persian digits for fa). */
+function num(value: number | string): string {
+  const text = String(value);
+  if (t.digits !== 'fa') return text;
+  return text.replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]);
+}
 
 /* ---------- Progress storage ---------- */
 
@@ -106,13 +116,13 @@ function updateProgressUI(): void {
     el.style.width = `${pct}%`;
   });
   document.querySelectorAll<HTMLElement>('[data-progress-pct]').forEach((el) => {
-    el.textContent = `${pct}%`;
+    el.textContent = `${num(pct)}%`;
   });
   document.querySelectorAll<HTMLElement>('[data-progress-pct-big]').forEach((el) => {
-    el.textContent = `${pct}%`;
+    el.textContent = `${num(pct)}%`;
   });
   document.querySelectorAll<HTMLElement>('[data-progress-count]').forEach((el) => {
-    el.textContent = `${completedCount} / ${total}`;
+    el.textContent = `${num(completedCount)} / ${num(total)}`;
   });
 
   for (const item of courseData) {
@@ -147,7 +157,7 @@ function updateProgressUI(): void {
     } else if (next) {
       const sideStyle = Boolean(el.closest('.sidebar-progress')) || !el.classList.contains('progress-next');
       const prefix = sideStyle ? t.nextPrefix : t.upNextPrefix;
-      el.textContent = `${prefix}: ${next.title} (${next.minutes} min)`;
+      el.textContent = `${prefix}: ${next.title} (${num(next.minutes)} ${t.minutesShort})`;
     } else {
       el.textContent = t.startHere;
     }
@@ -155,7 +165,7 @@ function updateProgressUI(): void {
 
   document.querySelectorAll<HTMLAnchorElement>('[data-continue-link]').forEach((link) => {
     if (!next) {
-      link.href = courseData[0]?.href || '/';
+      link.href = courseData[0]?.href || t.homeHref;
       link.textContent = t.reviewFromBeginning;
     } else {
       link.href = next.href;
@@ -189,6 +199,23 @@ function initTheme(): void {
   apply(root.classList.contains('dark'), false);
   buttons.forEach((btn) => {
     btn.addEventListener('click', () => apply(!root.classList.contains('dark'), true));
+  });
+}
+
+/* ---------- Language preference ---------- */
+// The header switch is a plain link between the two language editions of the
+// current page. Remember the choice so the course entry point (/) opens in the
+// same language next time (the inline script in BaseHead reads this key).
+
+function initLanguageSwitch(): void {
+  document.querySelectorAll<HTMLAnchorElement>('[data-lang-switch]').forEach((link) => {
+    link.addEventListener('click', () => {
+      try {
+        localStorage.setItem(LANG_KEY, link.dataset.langSwitch || '');
+      } catch {
+        /* ignore */
+      }
+    });
   });
 }
 
@@ -562,6 +589,7 @@ function initProseEnhancements(): void {
 
 function boot(): void {
   initTheme();
+  initLanguageSwitch();
   initMenu();
   initTermPopovers();
   initQuizzes();

@@ -1,64 +1,23 @@
 ---
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
 interface Props {
   pattern: 'reactive' | 'plan' | 'interleaved' | 'reflection';
   caption?: string;
 }
 
 const { pattern, caption } = Astro.props;
+const ui = getUi(localeFromUrl(Astro.url));
+const diagram = ui.loops[pattern];
 
-type Step = { label: string; note?: string; kind?: 'primary' | 'decision' };
-type Diagram = { title: string; steps: Step[]; loop: string; defaultCaption: string };
-
-const diagrams: Record<Props['pattern'], Diagram> = {
-  reactive: {
-    title: 'Reactive loop',
-    steps: [
-      { label: 'Observe', note: 'Read the environment' },
-      { label: 'Choose one action', note: 'Cheapest plausible next step' },
-      { label: 'Act', note: 'Call a tool or change state' },
-    ],
-    loop: 'Repeat immediately — no persistent multi-step plan',
-    defaultCaption:
-      'Reactive: each turn responds to the latest observation. Simple and fast, but short-sighted.',
-  },
-  plan: {
-    title: 'Plan-then-execute',
-    steps: [
-      { label: 'Observe task', note: 'Read goal and constraints' },
-      { label: 'Draft plan', note: 'Ordered steps chosen up front' },
-      { label: 'Execute step', note: 'Run the next planned step' },
-      { label: 'Steps left?', kind: 'decision' },
-    ],
-    loop: 'Loop within the plan; replan only on an explicit trigger',
-    defaultCaption:
-      'Plan-then-execute: commit to a sequence, then run it. Efficient, but fragile if conditions change.',
-  },
-  interleaved: {
-    title: 'Interleaved reasoning + tools',
-    steps: [
-      { label: 'Think', note: 'Choose next step from current evidence' },
-      { label: 'Call tool', note: 'Act in the environment' },
-      { label: 'Observe', note: 'Read the real result' },
-    ],
-    loop: 'Think → act → observe again, under step and cost budgets',
-    defaultCaption:
-      'Interleaved: re-decide after every observation. The most flexible default for open-ended tool work.',
-  },
-  reflection: {
-    title: 'Reflection / critique loop',
-    steps: [
-      { label: 'Draft', note: 'Produce an artifact or answer' },
-      { label: 'Critique', note: 'Check against rubric, tests, or sensors' },
-      { label: 'Revise', note: 'Fix specific defects' },
-      { label: 'Good enough?', kind: 'decision' },
-    ],
-    loop: 'Stop on acceptance or at a hard iteration cap',
-    defaultCaption:
-      'Reflection: add a verification step and bounded revisions. Independent feedback beats self-praise.',
-  },
+// Steps that render as the amber "decision" box instead of a regular action.
+const decisionStep: Record<Props['pattern'], number> = {
+  reactive: -1,
+  plan: 3,
+  interleaved: -1,
+  reflection: 3,
 };
-
-const diagram = diagrams[pattern];
 ---
 
 <figure class="loop-diagram" aria-labelledby={`loop-title-${pattern}`}>
@@ -66,15 +25,15 @@ const diagram = diagrams[pattern];
   <ol class="loop-steps">
     {
       diagram.steps.map((step, index) => (
-        <li class:list={['loop-step', step.kind === 'decision' && 'decision']}>
-          <span class="loop-step-num">{index + 1}</span>
+        <li class:list={['loop-step', index === decisionStep[pattern] && 'decision']}>
+          <span class="loop-step-num">{formatNumber(index + 1, ui.digits)}</span>
           <span class="loop-step-body">
             <strong>{step.label}</strong>
             {step.note && <span>{step.note}</span>}
           </span>
           {index < diagram.steps.length - 1 && (
             <span class="loop-arrow" aria-hidden="true">
-              →
+              ←
             </span>
           )}
         </li>
@@ -82,7 +41,7 @@ const diagram = diagrams[pattern];
     }
   </ol>
   <div class="loop-return">
-    <span aria-hidden="true">↺</span> {diagram.loop}
+    <span aria-hidden="true">↻</span> {diagram.loop}
   </div>
-  <figcaption>{caption ?? diagram.defaultCaption}</figcaption>
+  <figcaption>{caption ?? diagram.caption}</figcaption>
 </figure>

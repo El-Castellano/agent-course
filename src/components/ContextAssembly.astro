@@ -1,38 +1,39 @@
 ---
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const a = ui.assembly;
 ---
 
 <figure class="architecture-figure" aria-labelledby="context-assembly-caption">
   <div class="context-stack">
     <div class="context-layer config-layer">
-      <span class="layer-tag">Configuration file</span>
+      <span class="layer-tag">{a.configTag}</span>
       <strong>aeroinspect.agent.md</strong>
-      <span>Role · scope · tools · memory policy · constraints · output contract · escalation rules</span>
+      <span>{a.configDetail}</span>
     </div>
-    <div class="stack-arrow" aria-hidden="true">↓ combined at runtime with ↓</div>
+    <div class="stack-arrow" aria-hidden="true">↓ {a.arrow1} ↓</div>
     <div class="context-layer runtime-layer">
-      <span class="layer-tag">Runtime context assembled for each model call</span>
+      <span class="layer-tag">{a.runtimeTag}</span>
       <ul>
-        <li>System / developer instructions derived from the agent file</li>
-        <li>Current task, plan, and compact working state</li>
-        <li>Schemas and descriptions of available tools</li>
-        <li>Retrieved records or recent observations</li>
+        {a.runtimeItems.map((item) => <li>{item}</li>)}
       </ul>
     </div>
-    <div class="stack-arrow" aria-hidden="true">↓ one model call ↓</div>
+    <div class="stack-arrow" aria-hidden="true">↓ {a.arrow2} ↓</div>
     <div class="context-layer model-layer">
-      <span class="layer-tag">Model</span>
-      <strong>Produces the next message or tool call</strong>
-      <span>Probabilistic. Influenced by instructions, not bound by them.</span>
+      <span class="layer-tag">{a.modelTag}</span>
+      <strong>{a.modelStrong}</strong>
+      <span>{a.modelDetail}</span>
     </div>
-    <div class="stack-arrow" aria-hidden="true">↓ proposed tool call ↓</div>
+    <div class="stack-arrow" aria-hidden="true">↓ {a.arrow3} ↓</div>
     <div class="context-layer tool-layer">
-      <span class="layer-tag">Tool runtime — the deterministic boundary</span>
-      <strong>Validate · authorize · execute · return observation</strong>
-      <span>Hard limits (geofence, permissions, schema, rate limits) belong here, in code.</span>
+      <span class="layer-tag">{a.toolTag}</span>
+      <strong>{a.toolStrong}</strong>
+      <span>{a.toolDetail}</span>
     </div>
   </div>
   <figcaption id="context-assembly-caption">
-    The Markdown file travels into the model's context as text. What the agent is allowed to
-    <em>do</em> is enforced by the runtime that exposes the tools.
+    {a.captionPre} <em>{a.captionEm}</em> {a.captionPost}
   </figcaption>
 </figure>

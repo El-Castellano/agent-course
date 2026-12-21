@@ -1,0 +1,24 @@
+---
+import type { GetStaticPaths } from 'astro';
+import ChapterPageView from '../../../views/ChapterPageView.astro';
+import { getChapters, type ChapterEntry } from '../../../lib/content';
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const chapters = await getChapters('fa');
+  return chapters
+    .filter((chapter) => chapter.data.num > 0)
+    .map((chapter) => ({
+      params: { slug: chapter.data.slug },
+      props: { chapter, chapters },
+    }));
+};
+
+interface Props {
+  chapter: ChapterEntry;
+  chapters: ChapterEntry[];
+}
+
+const { chapter, chapters } = Astro.props;
+---
+
+<ChapterPageView chapter={chapter} chapters={chapters} />

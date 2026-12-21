@@ -1,7 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { ui } from '../i18n';
+import { getUi } from '../i18n';
 import { href } from '../lib/url';
+
+// GitHub Pages serves this single file for unknown paths in any language,
+// so it offers both entry points.
+const ui = getUi('en');
+const uiFa = getUi('fa');
 ---
 
 <BaseLayout title={`${ui.notFoundTitle} — ${ui.courseTitle}`}>
@@ -9,8 +14,9 @@ import { href } from '../lib/url';
     <p class="chapter-kicker">404</p>
     <h1>{ui.notFoundTitle}</h1>
     <p class="chapter-summary">{ui.notFoundBody}</p>
-    <p>
-      <a class="btn" href={href('/')}>{ui.backToCourse}</a>
+    <p class="not-found-actions">
+      <a class="btn" href={href('/', 'en')}>{ui.backToCourse}</a>
+      <a class="btn ghost" href={href('/', 'fa')} lang="fa" dir="rtl">{uiFa.notFoundTitle} — {uiFa.backToCourse}</a>
     </p>
   </article>
 </BaseLayout>

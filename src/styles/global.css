@@ -153,12 +153,16 @@ textarea {
   text-decoration: none;
   color: var(--text);
   min-width: 0;
+  overflow: hidden;
 }
 
 .site-title-main {
   font-weight: 750;
   font-size: 15px;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .site-title-sub {
@@ -195,6 +199,18 @@ textarea {
   font-size: 12.5px;
   font-weight: 650;
   letter-spacing: 0.02em;
+}
+
+.header-lang {
+  font-size: 13px;
+  font-weight: 650;
+  padding-inline: 10px;
+}
+
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .header-progress {
@@ -1767,6 +1783,57 @@ html.dark .chapter-content pre {
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
+}
+
+/* ============================================================
+   RTL / Farsi
+   ============================================================ */
+/* Letter-spacing breaks Arabic-script joining, and uppercase does nothing for
+   Persian. Reset both on the small-caps style labels when the page is RTL. */
+html[dir='rtl'] .nav-group-label,
+html[dir='rtl'] .site-title-main,
+html[dir='rtl'] .header-link,
+html[dir='rtl'] .chapter-kicker,
+html[dir='rtl'] .objectives h2,
+html[dir='rtl'] .callout-label,
+html[dir='rtl'] .chapter-content thead th,
+html[dir='rtl'] .check-sub,
+html[dir='rtl'] .diagnose-label,
+html[dir='rtl'] .checklist-title,
+html[dir='rtl'] .course-map-kicker,
+html[dir='rtl'] .layer-tag,
+html[dir='rtl'] .loop-title,
+html[dir='rtl'] .glossary-tag,
+html[dir='rtl'] .compare-tab,
+html[dir='rtl'] .map-num,
+html[dir='rtl'] .nav-num {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* The architecture figure and loop diagrams are vertical / wrap-around stacks,
+   so they follow the page direction in RTL (arrows and step order flip). */
+html[dir='rtl'] .architecture-figure,
+html[dir='rtl'] .loop-diagram {
+  direction: rtl;
+  text-align: start;
+}
+
+/* Source code and literal traces always stay left-to-right. */
+html[dir='rtl'] .chapter-content pre,
+html[dir='rtl'] .diagnose-code,
+html[dir='rtl'] .chapter-content code {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+
+html[dir='rtl'] .chapter-content code {
+  unicode-bidi: normal;
+}
+
+html[dir='rtl'] .layer-tag {
+  font-size: 11.5px;
 }
 
 /* ============================================================
