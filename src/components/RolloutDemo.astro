@@ -1,0 +1,42 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const r = ui.anim.rollout;
+const dotPlan: ('old' | 'new')[][] = [
+  ['old', 'new', 'old', 'new', 'old', 'new', 'old', 'new'],
+  ['old', 'old', 'old', 'old', 'old', 'new', 'old', 'old'],
+  ['new', 'new', 'new', 'new', 'new', 'new', 'new', 'new'],
+  ['old', 'old', 'old', 'old', 'old', 'old', 'old', 'old'],
+];
+---
+
+<AnimFigure kind="rollout" id="rollout-demo" title={r.title} caption={r.caption}>
+  <div class="rollout-versions">
+    <span class="anim-chip ok">{r.old}</span>
+    <span aria-hidden="true">→</span>
+    <span class="anim-chip accent">{r.new}</span>
+  </div>
+  <ol class="rollout-stages">
+    {
+      r.stages.map((stage, i) => (
+        <li class:list={['roll-stage', i === 3 && 'is-rollback']} style={`--i:${i}`}>
+          <div class="roll-stage-head">
+            <span class="roll-num">{formatNumber(i + 1, ui.digits)}</span>
+            <strong>{stage}</strong>
+          </div>
+          <div class="roll-dots" aria-hidden="true">
+            {dotPlan[i].map((kind) => <span class:list={['roll-dot', kind]} />)}
+          </div>
+          <p class="roll-note">{r.notes[i]}</p>
+        </li>
+      ))
+    }
+  </ol>
+  <div class="anim-legend">
+    <span><i class="anim-dot"></i>{r.live}</span>
+    <span><i class="anim-dot warn"></i>{r.rollbackNote}</span>
+  </div>
+</AnimFigure>

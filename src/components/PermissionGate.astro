@@ -1,0 +1,42 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const p = ui.anim.permission;
+const allowed = [true, true, false, false];
+---
+
+<AnimFigure kind="permission" id="permission-gate" title={p.title} caption={p.caption}>
+  <div class="perm">
+    <div class="perm-heads">
+      <span class="anim-kicker">{p.agent}</span>
+      <span class="anim-kicker perm-gate-title">{p.gate}</span>
+    </div>
+    <ul class="perm-rows">
+      {
+        p.calls.map((call, i) => (
+          <li class:list={['perm-row', allowed[i] ? 'is-ok' : 'is-bad']} style={`--i:${i}`}>
+            <div class="perm-call anim-box">
+              <span class="perm-dot" aria-hidden="true"></span>
+              <code class="anim-code">{call.tool}</code>
+            </div>
+            <div class="perm-gate" aria-hidden="true">
+              <span>{allowed[i] ? '✓' : '⛔'}</span>
+            </div>
+            <div class="perm-result">
+              <span class:list={['anim-chip', allowed[i] ? 'ok' : 'bad']}>
+                {allowed[i] ? p.allowed : p.denied} · <span class="anim-mono">{call.outcome}</span>
+              </span>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="perm-legend">
+      <span class="anim-chip ok">✓ {p.allowedTag}</span>
+      <span class="anim-chip bad">⛔ {p.deniedTag}</span>
+    </div>
+  </div>
+</AnimFigure>

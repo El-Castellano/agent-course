@@ -1,0 +1,47 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const d = ui.anim.dispatch;
+---
+
+<AnimFigure kind="dispatch" id="orchestrator-flow" title={d.title} caption={d.caption}>
+  <div class="dispatch">
+    <div class="dispatch-orch anim-box">
+      <span class="anim-kicker">{d.orchestrator}</span>
+      <strong>{d.phases[0]}</strong>
+    </div>
+    <div class="dispatch-fan" aria-hidden="true">
+      <span class="dispatch-fan-line" style="--i:0"></span>
+      <span class="dispatch-fan-line" style="--i:1"></span>
+      <span class="dispatch-fan-line" style="--i:2"></span>
+    </div>
+    <div class="dispatch-specialists">
+      {
+        d.specialists.map((spec, i) => (
+          <div class="dispatch-spec anim-box" style={`--i:${i}`}>
+            <span class="anim-kicker">{spec.name}</span>
+            <code class="anim-code">{spec.task}</code>
+            <span class="dispatch-verdict">
+              <span class="anim-chip ok">✓</span> {spec.verdict}
+            </span>
+          </div>
+        ))
+      }
+    </div>
+    <div class="dispatch-bottom">
+      <div class="dispatch-board anim-box">
+        <span class="anim-kicker">{d.board}</span>
+        <ul>
+          {d.boardRows.map((row, i) => <li class="anim-code" style={`--i:${i}`}>{row}</li>)}
+        </ul>
+      </div>
+      <ol class="dispatch-phases">
+        {d.phases.map((phase, i) => <li style={`--i:${i}`}>{phase}</li>)}
+      </ol>
+      <div class="dispatch-report anim-chip ok">✓ {d.report}</div>
+    </div>
+  </div>
+</AnimFigure>

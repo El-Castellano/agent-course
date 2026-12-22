@@ -1,0 +1,30 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const t = ui.anim.taxonomy;
+const maxCount = Math.max(...t.categories.map((c) => c.count));
+const tones = ['tone-0', 'tone-1', 'tone-2', 'tone-3', 'tone-4', 'tone-5', 'tone-6'];
+---
+
+<AnimFigure kind="taxonomy" id="failure-taxonomy" title={t.title} caption={t.caption}>
+  <div class="tax-map">
+    {
+      t.categories.map((cat, i) => (
+        <div
+          class:list={['tax-block', tones[i % tones.length], cat.count === maxCount && 'is-biggest']}
+          style={`--i:${i};--h:${Math.round(38 + (cat.count / maxCount) * 54)}%`}
+        >
+          <strong>{formatNumber(cat.count, ui.digits)}</strong>
+          <span class="anim-kicker">{t.incidents}</span>
+          <span class="tax-label">{cat.label}</span>
+        </div>
+      ))
+    }
+  </div>
+  <div class="anim-row tax-foot">
+    <span class="anim-chip accent">{t.hint}</span>
+  </div>
+</AnimFigure>

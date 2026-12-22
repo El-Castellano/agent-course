@@ -185,6 +185,8 @@ interleaved reasoning پیش‌فرض درست است وقتی action بعدی �
 
 AeroInspect در نزدیکی پایان بازرسی از reflection استفاده می‌کند: report را draft کن، یک deterministic coverage و schema check اجرا کن، narrative را برای claimهای بی‌پشتوانه نقد کن، یک یا دو بار revise کن، سپس روی hard cap متوقف شو و اگر report هنوز validation را رد کرد، escalate کن.
 
+<LoopRace />
+
 ## patternهای human-in-the-loop
 
 یک pattern <Term id="human-in-the-loop">human-in-the-loop (HITL)</Term> یک انسان را در یک decision point معنادار قرار می‌دهد. یک pattern واحد نیست؛ اینکه gate را کجا بگذارید به risk، reversibility و latency بستگی دارد.
@@ -197,6 +199,8 @@ AeroInspect در نزدیکی پایان بازرسی از reflection استفا
 | Sampling audit | agent خودمختار اجرا می‌شود؛ انسان نمونه‌ای از trajectoryها را audit می‌کند | workflowهای بالغ و قابل audit با خطای کم‌هزینه | مشکل‌ها ممکن است میان auditها کشف نشوند |
 
 <Term id="autonomy-level">autonomy level</Term> را باید برای هر action class جداگانه انتخاب کرد، نه به‌عنوان یک slider کلی. AeroInspect ممکن است دوربین را حرکت دهد و تصاویر را خودمختار بگیرد، draft findingها را خودمختار بنویسد، اما برای هر escalationی که درخواست re-inspection می‌کند یا به یک maintenance record منتشرشده دست می‌زند تأیید یک supervisor را لازم داشته باشد. این قابل دفاع‌تر از این است که «agent یا خودمختار است یا نیست».
+
+<HumanGate />
 
 <Analogy>
 
@@ -239,6 +243,10 @@ loopهای production معمولاً **لایه‌ای** هستند، نه تک�
 - **interleaved loop درونی:** برای هر نقطه، حرکت کن، تصویر بگیر، نتیجه را بازرسی کن و تصمیم بگیر با exposure تنظیم‌شده دوباره تلاش کنی یا نتیجه را ثبت کنی.
 - **reflection کرانمند:** بررسی‌های schema و coverage را روی report اجرا کنید، claimهای بی‌پشتوانه را نقد کنید و حداکثر دو بار revise کنید.
 - **gate انسانی:** findingهای نامطمئن یا coverage ناقص را escalate کنید؛ هرگز بدون تأیید در maintenance recordهای منتشرشده ننویسید.
+
+<RouteInspection />
+
+<DronePath3D />
 
 ## configuration چگونه رفتار loop را شکل می‌دهد
 

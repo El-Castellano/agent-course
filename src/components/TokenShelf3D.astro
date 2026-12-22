@@ -1,0 +1,54 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import OrbitControls from './OrbitControls.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const s = ui.anim.shelf3d;
+const c = ui.anim.common;
+---
+
+<AnimFigure
+  kind="shelf3d"
+  id="token-shelf-3d"
+  title={s.title}
+  caption={s.caption}
+  controls={false}
+  data-mode="full"
+  data-rx="58"
+  data-ry="-24"
+  data-spin="0.07"
+>
+  <div class="anim-row anim-js-only shelf-buttons">
+    <button type="button" class="anim-tab" data-shelf-compact>{s.compact}</button>
+    <button type="button" class="anim-tab" data-shelf-refill>{s.refill}</button>
+  </div>
+  <div class="orbit-viewport shelf3d-viewport">
+    <div class="orbit-scene" data-orbit-scene>
+      <div class="shelf3d-shelf">
+        <span class="shelf3d-label anim-kicker">{s.shelf}</span>
+        <div class="shelf3d-blocks">
+          {
+            s.blocks.map((block, i) => (
+              <span
+                class:list={['shelf3d-block', i === 0 && 'is-pinned', i >= 5 && 'is-overflow', i >= 3 && i <= 4 && 'is-old']}
+                style={`--i:${i}`}
+              >
+                {block}
+              </span>
+            ))
+          }
+          <span class="shelf3d-block shelf3d-summary">{s.summary}</span>
+        </div>
+      </div>
+      <div class="shelf3d-cabinet">
+        <span class="anim-kicker">{s.cabinet}</span>
+        <span class="anim-chip warn">{s.overflow}</span>
+        <span class="shelf3d-moved">{s.moved}</span>
+      </div>
+    </div>
+  </div>
+  <OrbitControls />
+  <p class="anim-note">{c.dragHint}</p>
+</AnimFigure>

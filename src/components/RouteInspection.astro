@@ -1,0 +1,43 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const r = ui.anim.route;
+const points = [1, 2, 3, 4, 5, 6, 7, 8];
+---
+
+<AnimFigure kind="route" id="route-inspection" title={r.title} caption={r.caption}>
+  <div class="route-wrap">
+    <div class="route-plan anim-box">
+      <span class="anim-kicker">{r.planned}</span>
+      <div class="route-stops" aria-hidden="true">
+        {
+          points.map((n, i) => (
+            <span class:list={['route-stop-chip', n === 5 && 'is-replan']} style={`--i:${i}`}>
+              {`P${formatNumber(n, ui.digits)}`}
+            </span>
+          ))
+        }
+      </div>
+    </div>
+    <div class="route-inner">
+      <span class="route-outer anim-chip accent">↻</span>
+      {
+        r.actions.map((action, i) => (
+          <span class="route-action anim-mono" style={`--i:${i}`}>
+            {action}
+          </span>
+        ))
+      }
+      <span class="route-retry anim-chip warn">{r.retry}</span>
+    </div>
+    <div class="route-replan anim-chip warn">
+      <span aria-hidden="true">⟳</span> {r.replan}
+    </div>
+    <div class="route-done anim-chip ok">
+      <span aria-hidden="true">✓</span> {r.stop}
+    </div>
+  </div>
+</AnimFigure>

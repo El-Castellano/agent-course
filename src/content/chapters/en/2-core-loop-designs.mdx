@@ -185,6 +185,8 @@ The most reliable critics are **grounded**: a JSON schema validator, a coverage 
 
 AeroInspect uses reflection near the end of an inspection: draft the report, run a deterministic coverage and schema check, critique the narrative for unsupported claims, revise once or twice, then stop at a hard cap and escalate if the report still fails validation.
 
+<LoopRace />
+
 ## Human-in-the-loop patterns
 
 A <Term id="human-in-the-loop">human-in-the-loop</Term> pattern inserts a person at a meaningful decision point. It is not a single pattern; where you put the gate depends on risk, reversibility, and latency.
@@ -197,6 +199,8 @@ A <Term id="human-in-the-loop">human-in-the-loop</Term> pattern inserts a person
 | Sampling audit | Agent runs autonomously; humans audit a sample of trajectories | Mature, measurable workflows with low error cost | Problems may go undetected between audits |
 
 <Term id="autonomy-level">Autonomy level</Term> should be chosen per action class, not as one global slider. AeroInspect might move the camera and capture images autonomously, write draft findings autonomously, but require a supervisor to approve any escalation that requests a re-inspection or touches a released maintenance record. That is more defensible than “the agent is either autonomous or not.”
+
+<HumanGate />
 
 <Analogy>
 
@@ -239,6 +243,10 @@ For AeroInspect, a defensible composite design looks like this:
 - **Inner interleaved loop:** per point, move, capture, inspect the result, and decide whether to retry with adjusted exposure or record the result.
 - **Bounded reflection:** run schema and coverage checks on the report, critique unsupported claims, and revise at most twice.
 - **Human gate:** escalate uncertain findings or incomplete coverage; never write to released maintenance records without approval.
+
+<RouteInspection />
+
+<DronePath3D />
 
 ## How configuration shapes loop behavior
 

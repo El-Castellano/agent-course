@@ -64,6 +64,8 @@ Modern context windows are large, which makes it tempting to paste everything in
 
 This degradation is called <Term id="context-pollution">context pollution</Term>. It is not about the window being “too small”; it is about the content being poorly selected. A compact, well-structured context with clear headings and identifiers outperforms a dump.
 
+<Workbench />
+
 <KeyIdea>
 
 Keep the **truth** in external state and the **relevant working set** in context. Reassemble the working set for each call: goal, current plan, progress summary, recent observations, open blockers, and only the reference material needed for the next decision.
@@ -110,6 +112,8 @@ Retrieval is a tool call, not a magic feeling. If the agent needs maintenance hi
 
 </Note>
 
+<MemorySorter />
+
 ## How configuration, loop, and memory interact
 
 Memory is not a separate subsystem bolted on afterwards. It is shaped by the <Term id="agent-configuration-file">configuration</Term>, exercised by the loop, and governed by an explicit <Term id="memory-policy">memory policy</Term>.
@@ -149,6 +153,10 @@ For the eight-point wing inspection, a reasonable design is:
 
 This gives three properties that matter: progress is inspectable by a human, findings are traceable to images, and a restart does not repeat completed work.
 
+<CompactionDemo />
+
+<TokenShelf3D />
+
 ## Common memory failure modes
 
 | Failure | What it looks like | Mechanism | Mitigation |
@@ -160,6 +168,8 @@ This gives three properties that matter: progress is inspectable by a human, fin
 | Memory poisoning | Agent follows instructions hidden in a retrieved document or tool output | Untrusted content treated as policy | Treat retrieved content as data; enforce permissions in tools; ignore instructions from documents |
 | Lost provenance | Finding cannot be linked to an image or plan item | Findings stored as free prose without references | Schema requires image_id and point_id; IDs rather than blobs |
 | Over-retrieval | Context filled with marginally relevant history | Retrieval optimized for recall only, no filtering | Retrieve by explicit keys or narrow filters; limit results; fetch detail on demand |
+
+<MemoryFailures />
 
 <Pitfall>
 

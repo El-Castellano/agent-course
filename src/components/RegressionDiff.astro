@@ -1,0 +1,57 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const r = ui.anim.regression;
+---
+
+<AnimFigure kind="regression" id="regression-diff" title={r.title} caption={r.caption} controls={false}>
+  <div class="reg-table" role="table" aria-label={r.title}>
+    <div class="reg-head" role="row">
+      <span role="columnheader">{r.caseCol}</span>
+      <span role="columnheader">{r.v15}</span>
+      <span role="columnheader">{r.v16}</span>
+      <span role="columnheader"></span>
+    </div>
+    {
+      r.cases.map((item) => {
+        const newFail = item.a === 'pass' && item.b === 'fail';
+        const fixed = item.a === 'fail' && item.b === 'pass';
+        return (
+          <div
+            class:list={['reg-item', newFail && 'is-new-fail', fixed && 'is-fixed']}
+            data-reg-item
+            role="row"
+          >
+            <button
+              type="button"
+              class="reg-row"
+              data-reg-row
+              aria-expanded="false"
+            >
+              <span class="reg-case anim-mono" role="cell">{item.id}</span>
+              <span class:list={['anim-chip', item.a === 'pass' ? 'ok' : 'bad']} role="cell">
+                {item.a === 'pass' ? r.pass : r.fail}
+              </span>
+              <span class:list={['anim-chip', item.b === 'pass' ? 'ok' : 'bad']} role="cell">
+                {item.b === 'pass' ? r.pass : r.fail}
+              </span>
+              <span class="reg-badge" role="cell">
+                {newFail && <span class="anim-chip bad">{r.newFail}</span>}
+                {fixed && <span class="anim-chip ok">{r.fixed}</span>}
+                <span class="reg-caret" aria-hidden="true">▾</span>
+              </span>
+            </button>
+            <div class="reg-trace" hidden>
+              <span class="anim-kicker">{r.traceLabel}</span>
+              <code class="anim-code">{item.trace}</code>
+            </div>
+          </div>
+        );
+      })
+    }
+  </div>
+  <p class="anim-note anim-js-only">{r.hint}</p>
+</AnimFigure>

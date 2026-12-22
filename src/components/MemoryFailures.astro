@@ -1,0 +1,55 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const f = ui.anim.failures;
+const glyphs = ['≠', '▦', '✎'];
+---
+
+<AnimFigure kind="failures" id="memory-failures" title={f.title} caption={f.caption} controls={false}>
+  <div class="anim-tabs anim-js-only" role="tablist" aria-label={f.title}>
+    {
+      f.tabs.map((tab, i) => (
+        <button
+          type="button"
+          class="anim-tab"
+          role="tab"
+          id={`fail-tab-${i}`}
+          aria-controls={`fail-panel-${i}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+          data-fail-tab
+        >
+          {tab}
+        </button>
+      ))
+    }
+  </div>
+  {
+    f.scenes.map((scene, i) => (
+      <div
+        class="fail-panel"
+        role="tabpanel"
+        id={`fail-panel-${i}`}
+        aria-labelledby={`fail-tab-${i}`}
+        data-fail-panel
+        hidden={i !== 0}
+      >
+        <div class="fail-scene">
+          <span class="fail-glyph" aria-hidden="true">
+            {glyphs[i]}
+          </span>
+          <code class="anim-code fail-trace">{scene.trace}</code>
+        </div>
+        <p class="fail-line">
+          <strong>{f.effectLabel}:</strong> {scene.effect}
+        </p>
+        <p class="fail-line fail-fix">
+          <strong>{f.fixLabel}:</strong> {scene.fix}
+        </p>
+      </div>
+    ))
+  }
+</AnimFigure>

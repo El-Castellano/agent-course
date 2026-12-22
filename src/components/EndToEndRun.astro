@@ -1,0 +1,55 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const e = ui.anim.e2e;
+const loop = ui.anim.loop;
+const common = ui.anim.common;
+const total = e.steps.length;
+---
+
+<AnimFigure
+  kind="e2e"
+  id="end-to-end-run"
+  title={e.title}
+  caption={e.caption}
+  data-digits={ui.digits}
+  data-complete="true"
+>
+  <div class="e2e-grid">
+    <ol class="e2e-stages">
+      {
+        e.steps.map((step, i) => (
+          <li class="e2e-stage is-done" data-e2e-stage style={`--i:${i}`}>
+            <span class="e2e-num">{formatNumber(i + 1, ui.digits)}</span>
+            <span class="e2e-stage-body">
+              <strong>{step.label}</strong>
+              <span>{step.artifact}</span>
+            </span>
+          </li>
+        ))
+      }
+    </ol>
+    <div class="e2e-trace anim-box">
+      <span class="anim-kicker">
+        {e.traceTitle} · <b data-e2e-index>{formatNumber(total, ui.digits)}</b>/{formatNumber(total, ui.digits)}
+      </span>
+      <ol class="e2e-lines">
+        {
+          e.steps.map((step) => (
+            <li class="anim-code e2e-trace is-done" data-e2e-trace>
+              {step.artifact}
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+  <div class="anim-row e2e-actions anim-js-only">
+    <button type="button" class="btn small" data-e2e-next>{loop.step}</button>
+    <button type="button" class="btn ghost small" data-e2e-reset>{common.reset}</button>
+    <span class="anim-chip ok e2e-done">✓ {e.done}</span>
+  </div>
+</AnimFigure>

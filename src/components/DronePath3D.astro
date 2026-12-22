@@ -1,0 +1,55 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import OrbitControls from './OrbitControls.astro';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const p = ui.anim.path3d;
+const c = ui.anim.common;
+const path = 'M 40 130 L 95 76 L 150 114 L 205 58 L 260 104 L 292 48';
+const nodes = [
+  [40, 130],
+  [95, 76],
+  [150, 114],
+  [205, 58],
+  [260, 104],
+  [292, 48],
+];
+---
+
+<AnimFigure
+  kind="path3d"
+  id="drone-path-3d"
+  title={p.title}
+  caption={p.caption}
+  data-rx="50"
+  data-ry="-18"
+  data-spin="0.1"
+>
+  <div class="orbit-viewport path3d-viewport">
+    <div class="orbit-scene" data-orbit-scene>
+      <div class="orbit-floor" aria-hidden="true"></div>
+      <div class="path3d-plane">
+        <svg viewBox="0 0 320 180" role="img" aria-label={p.hint}>
+          <path class="path3d-route" d={path} />
+          {
+            nodes.map(([x, y], i) => (
+              <g class:list={['path3d-node', i === 3 && 'is-retry']} style={`--i:${i}`}>
+                <circle cx={x} cy={y} r="11" />
+                <text x={x} y={y}>{`P${formatNumber(i + 1, ui.digits)}`}</text>
+              </g>
+            ))
+          }
+        </svg>
+        <span class="path3d-drone" aria-hidden="true"></span>
+        <span class="path3d-retry anim-chip warn">{p.retry}</span>
+      </div>
+    </div>
+  </div>
+  <OrbitControls />
+  <p class="anim-note">{c.dragHint}</p>
+  <p class="anim-note is-ok-text">
+    <span aria-hidden="true">✓</span> {p.done}
+  </p>
+</AnimFigure>

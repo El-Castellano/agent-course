@@ -1,0 +1,48 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const g = ui.anim.gate;
+---
+
+<AnimFigure
+  kind="gate"
+  id="human-gate"
+  title={g.title}
+  caption={g.caption}
+  controls={false}
+  data-phase="waiting"
+>
+  <div class="gate-flow">
+    <div class="gate-node">
+      <span class="anim-kicker">{g.run}</span>
+      <strong>{g.observe}</strong>
+      <span class="gate-sub">{g.decide}</span>
+    </div>
+    <span class="gate-arrow" aria-hidden="true">→</span>
+    <div class="gate-gate">
+      <span class="anim-kicker">{g.gate}</span>
+      <strong>{g.action}</strong>
+      <p class="gate-ev anim-mono">{g.evidence}</p>
+      <div class="gate-actions anim-js-only">
+        <button type="button" class="btn small" data-gate-approve>{g.approve}</button>
+        <button type="button" class="btn ghost small" data-gate-reject>{g.reject}</button>
+      </div>
+      <button type="button" class="btn ghost small gate-again anim-js-only" data-gate-reset>{g.again}</button>
+    </div>
+    <span class="gate-arrow" aria-hidden="true">→</span>
+    <div class="gate-outcomes">
+      <div class="gate-msg gate-waiting" data-when="waiting">
+        <span class="anim-chip warn">⏸</span> {g.waiting}
+      </div>
+      <div class="gate-msg gate-approved" data-when="approved">
+        <span class="anim-chip ok">✓</span> {g.approved}
+      </div>
+      <div class="gate-msg gate-rejected" data-when="rejected">
+        <span class="anim-chip bad">✕</span> {g.rejected}
+      </div>
+    </div>
+  </div>
+</AnimFigure>

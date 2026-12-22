@@ -1,0 +1,62 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import OrbitControls from './OrbitControls.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const w = ui.anim.wing3d;
+const c = ui.anim.common;
+const pos = [
+  [16, 56],
+  [31, 38],
+  [47, 52],
+  [61, 40],
+  [46, 68],
+  [84, 32],
+];
+---
+
+<AnimFigure
+  kind="wing3d"
+  id="wing-3d"
+  title={w.title}
+  caption={w.caption}
+  data-orbit-sway="true"
+  data-rx="14"
+  data-ry="-26"
+>
+  <div class="orbit-viewport wing3d-viewport">
+    <div class="orbit-scene" data-orbit-scene>
+      <div class="orbit-floor" aria-hidden="true"></div>
+      <div class="wing3d-model" aria-hidden="true">
+        <span class="wing3d-spar"></span>
+        <span class="wing3d-tip"></span>
+        <em>{w.hint}</em>
+      </div>
+    </div>
+    <div class="wing3d-hotspots">
+      {
+        w.hotspots.map((spot, i) => (
+          <button
+            type="button"
+            class="wing3d-hot"
+            style={`--x:${pos[i][0]}%;--y:${pos[i][1]}%`}
+            data-wing-hot
+            data-label={spot.label}
+            data-tool={spot.tool}
+            aria-label={`${spot.label} — ${spot.tool}`}
+          >
+            <span aria-hidden="true">{i + 1}</span>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+  <OrbitControls />
+  <p class="wing3d-readout" data-wing-readout aria-live="polite">
+    <span class="anim-chip accent">{w.hotspots[0].label}</span>
+    <span class="anim-mono">{w.hotspots[0].tool}</span>
+  </p>
+  <p class="anim-note anim-js-only">{c.dragHint}</p>
+</AnimFigure>

@@ -69,6 +69,8 @@ The orchestrator should stay small and decisive. Its job is to:
 
 A specialist should have a narrow role, a small toolset, a clear output schema, and its own stop conditions. It should not need to know the whole mission; it needs to know its assigned task and how to return evidence.
 
+<OrchestratorFlow />
+
 For example, **SimPilot** is a simulation orchestration agent that prepares and runs structural simulations. A single agent trying to manage CAD meshing, solver execution, log triage, and verification in one context would be overloaded. A reasonable decomposition is:
 
 | Role | Responsibility | Tools | Returns |
@@ -93,6 +95,8 @@ A <Term id="hierarchical-pattern">hierarchical pattern</Term> has clear ownershi
 | Failure modes | Orchestrator bottleneck, bad decomposition, delegated loop | Ping-pong, deadlock, groupthink, endless debate |
 | Good for | Decomposition, parallel specialist work, human escalation path | Independent critique, alternative generation, exploration of ambiguous options |
 | Bad for | Work that is actually one coherent task | Any setting without a decision authority and round cap |
+
+<TopologyCompare />
 
 <Analogy>
 
@@ -136,6 +140,8 @@ Good shared state has:
 - **Provenance.** Each result names the specialist, tool version, inputs, and artifact ids.
 - **Lifecycle rules.** What happens on timeout, failure, cancellation, or human rejection.
 
+<AgentGraph3D />
+
 A <Term id="handoff">handoff</Term> should be structured rather than “here is everything, good luck”:
 
 ```markdown
@@ -151,6 +157,8 @@ recommended_next: human_review
 
 That message is useful to the orchestrator, useful to a human reviewer, and useful in the trace six months later. It is not a raw log dump.
 
+<HandoffPacket />
+
 ## SimPilot: a coordinated flow
 
 A complete SimPilot run might proceed like this:
@@ -163,6 +171,8 @@ A complete SimPilot run might proceed like this:
 6. The orchestrator assembles the final report from manifest records and reviewer verdicts. Any run above risk limits enters the human approval queue.
 
 The orchestrator never guesses whether a specialist succeeded; it reads the explicit status. Specialists never write to each other's sections of the manifest. A human can reconstruct the whole run from the manifest and the per-agent traces.
+
+<SimPilotFlow />
 
 ## Multi-agent failure modes
 

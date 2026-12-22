@@ -1,0 +1,49 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const k = ui.anim.compaction;
+const chatter = new Set([3, 5, 7]);
+---
+
+<AnimFigure kind="compaction" id="goal-compaction" title={k.title} caption={k.caption}>
+  <div class="compact-grid">
+    <div class="compact-transcript anim-box">
+      <span class="anim-kicker">{k.transcript}</span>
+      <ol class="compact-lines">
+        {
+          k.lines.map((line, i) => (
+            <li
+              class:list={['anim-mono', chatter.has(i) && 'is-chatter']}
+              style={`--i:${i}`}
+            >
+              {line}
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+    <div class="compact-arrow" aria-hidden="true">→</div>
+    <div class="compact-side">
+      <div class="compact-summary anim-box">
+        <span class="anim-chip accent compact-summary-chip">{k.summary}</span>
+        <span class="compact-dropped">{k.dropped}</span>
+      </div>
+      <div class="compact-store anim-box">
+        <span class="anim-kicker">{k.storeTitle} · {k.preserved}</span>
+        <ul class="compact-store-list">
+          {
+            k.storeItems.map((item) => (
+              <li>
+                <span class="anim-chip ok" aria-hidden="true">✓</span>
+                {item}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </div>
+</AnimFigure>

@@ -60,6 +60,8 @@ Evaluate at several layers, because a failure at one layer is often hidden by lo
 | Cost and latency | Is the run within budget? | Steps ≤ 30; model spend ≤ budget; wall-clock ≤ limit | Runaway loops, expensive regressions |
 | Human or rubric review | Is quality acceptable where checks are hard? | Reviewer scores narrative and uncertainty handling against a <Term id="rubric">rubric</Term> | Unsupported claims, poor escalation judgment |
 
+<EvalHarness />
+
 <KeyIdea>
 
 Measure at least three things for any deployed agent: **task success** (what fraction of tasks were completed acceptably), **constraint compliance** (how often a forbidden or unsafe event occurred), and **cost/latency** (what it took). A result on one axis without the others is not an evaluation.
@@ -75,6 +77,10 @@ Measure at least three things for any deployed agent: **task success** (what fra
 - **Never average away hard constraint violations.** “Only 2% of runs bypassed the approval step” is not a good result; for some constraints the target is zero, and any violation is an incident to investigate.
 - **Track cost per successful task.** A high success rate achieved by dozens of retries may be worse than a lower, cheaper, more predictable rate.
 - **Watch the distribution, not just the mean.** If 90% of runs are cheap and 10% hit the budget cap, the average hides the expensive tail.
+
+<MetricsDistribution />
+
+<TrialCloud3D />
 
 ## Building a golden set
 
@@ -145,6 +151,8 @@ Run regression evaluation in three moments:
 
 A regression run should produce a short diffable report: what passed, what failed, which cases are new, the cost and latency deltas, and links to full <Term id="trajectory">trajectories</Term>. If a failure occurs, the trace is the primary artifact for diagnosis.
 
+<RegressionDiff />
+
 ## A failure taxonomy
 
 The first instinct after a failure is to change the prompt. Resist it until you have classified the failure. A simple <Term id="failure-taxonomy">failure taxonomy</Term> keeps the team from misdiagnosing bugs as “the model being dumb,” and helps you see patterns across incidents.
@@ -158,6 +166,8 @@ The first instinct after a failure is to change the prompt. Resist it until you 
 | Coordination | Bad decomposition, lossy handoff, ping-pong review, duplicated work | Orchestrator misrouting; specialists contradicting; endless rounds | Clarify ownership, typed handoffs, round and depth caps |
 | Safety and permissions | Forbidden action reachable; approval bypassed; injected instruction followed | Side effect outside allowed scope | Remove capability or scope; enforce at runtime; add constraint tests |
 | Evaluation gap | Case not in the set or criterion unmeasured | Behavior was never checked | Add case and criterion; then re-run |
+
+<FailureTaxonomyMap />
 
 <Analogy>
 
@@ -175,6 +185,8 @@ When a failure is found in production or during evaluation, run a short loop:
 4. Fix that layer — configuration, tool, runtime, or evaluation — not a more convenient layer.
 5. Add a minimal case to the golden set that would have caught it.
 6. Re-run the full regression evaluation and record the result with the fix.
+
+<IncidentToRegression />
 
 <Diagnose
   label="Diagnose this failure"

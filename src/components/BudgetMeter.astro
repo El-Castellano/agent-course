@@ -1,0 +1,39 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const b = ui.anim.budget;
+const ticks = [1, 2, 3, 4, 5, 6];
+---
+
+<AnimFigure kind="budget" id="budget-meter" title={b.title} caption={b.caption}>
+  <div class="budget">
+    <div class="budget-meter" role="img" aria-label={`${b.spent} / ${b.limit}`}>
+      <span class="budget-fill" aria-hidden="true"></span>
+      <span class="budget-limit" aria-hidden="true">{b.limit}</span>
+    </div>
+    <div class="budget-ticks" aria-hidden="true">
+      {
+        ticks.map((tick, i) => (
+          <span class="budget-tick" style={`--i:${i}`}>
+            <i class="anim-kicker">{b.steps} {formatNumber(tick, ui.digits)}</i>
+            <b>{b.spent}</b>
+          </span>
+        ))
+      }
+    </div>
+    <ol class="budget-statuses">
+      {
+        b.statuses.map((status, i) => (
+          <li class:list={[i === 2 && 'is-warn', i === 3 && 'is-stop']} style={`--i:${i}`}>
+            <span class="budget-status-dot" aria-hidden="true"></span>
+            {status}
+          </li>
+        ))
+      }
+    </ol>
+    <p class="anim-note">{b.note}</p>
+  </div>
+</AnimFigure>

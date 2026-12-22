@@ -1,0 +1,31 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const p = ui.anim.pipeline;
+---
+
+<AnimFigure kind="pipeline" id="config-pipeline" title={p.title} caption={p.caption}>
+  <ol class="pipe">
+    {
+      p.stages.map((stage, i) => (
+        <li class="pipe-stage" style={`--i:${i}`}>
+          <span class="pipe-num">{i + 1}</span>
+          <strong class="anim-mono pipe-label">{stage.label}</strong>
+          <span class="pipe-sub">{stage.sub}</span>
+          {i < p.stages.length - 1 && (
+            <span class="pipe-arrow" aria-hidden="true">
+              →
+            </span>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+  <div class="pipe-extras">
+    <span class="anim-kicker">{p.extras.map((extra) => extra).join(' · ')}</span>
+    <span class="anim-chip ok pipe-note">{p.note}</span>
+  </div>
+</AnimFigure>

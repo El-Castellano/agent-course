@@ -69,6 +69,8 @@ orchestrator باید کوچک و قاطع بماند. وظیفهٔ آن این 
 
 یک specialist باید نقش باریک، toolset کوچک، output schema روشن و stop conditionهای خود را داشته باشد. نباید لازم باشد کل mission را بداند؛ باید task واگذارشده و نحوهٔ بازگرداندن شواهد را بداند.
 
+<OrchestratorFlow />
+
 برای نمونه، **SimPilot** یک simulation orchestration agent است که simulationهای سازه‌ای را آماده و اجرا می‌کند. یک agent تک که بخواهد CAD meshing، solver execution، log triage و verification را در یک context مدیریت کند، دچار اضافه‌بار می‌شود. یک decomposition معقول چنین است:
 
 | نقش | مسئولیت | toolها | بازمی‌گرداند |
@@ -93,6 +95,8 @@ orchestrator نباید هر سطر solver log را بخواند. باید verdi
 | Failure modeها | گلوگاه orchestrator، decomposition بد، delegated loop | ping-pong، deadlock، groupthink، debate بی‌پایان |
 | خوب برای | decomposition، کار موازی specialistها، مسیر escalation انسانی | critique مستقل، تولید گزینه‌های جایگزین، کاوش گزینه‌های مبهم |
 | بد برای | کاری که در واقع یک task منسجم است | هر شرایطی بدون decision authority و round cap |
+
+<TopologyCompare />
 
 <Analogy>
 
@@ -136,6 +140,8 @@ shared state خوب این ویژگی‌ها را دارد:
 - **Provenance.** هر نتیجه specialist، tool version، inputها و artifact IDها را نام می‌برد.
 - **Lifecycle ruleها.** در timeout، failure، cancellation یا rejection انسانی چه رخ می‌دهد.
 
+<AgentGraph3D />
+
 یک <Term id="handoff">handoff</Term> باید structured باشد، نه «همه‌چیز اینجاست، موفق باشید»:
 
 ```markdown
@@ -151,6 +157,8 @@ recommended_next: human_review
 
 آن پیام برای orchestrator سودمند است، برای یک reviewer انسانی سودمند است و شش ماه بعد در trace هم سودمند است. یک log dump خام نیست.
 
+<HandoffPacket />
+
 ## SimPilot: یک workflow orchestrated
 
 یک run کامل SimPilot ممکن است چنین پیش برود:
@@ -163,6 +171,8 @@ recommended_next: human_review
 6. orchestrator report نهایی را از رکوردهای manifest و verdictهای reviewerها سرهم می‌کند. هر runی که بالاتر از risk limitها باشد وارد صف approval انسانی می‌شود.
 
 orchestrator هرگز حدس نمی‌زند که آیا specialistی موفق شد؛ status صریح را می‌خواند. specialistها هرگز در بخش‌های یکدیگر در manifest نمی‌نویسند. یک انسان می‌تواند کل run را از manifest و trace هر agent بازسازی کند.
+
+<SimPilotFlow />
 
 ## Failure modeهای multi-agent
 

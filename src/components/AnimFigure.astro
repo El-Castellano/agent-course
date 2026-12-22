@@ -1,0 +1,56 @@
+---
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+interface Props {
+  kind: string;
+  title: string;
+  caption?: string;
+  /** Show the generic play/pause + replay buttons (requires JS, hidden without it). */
+  controls?: boolean;
+  /** Auto-play CSS animations via the generic player. Set false for JS-driven interactive figures. */
+  autoplay?: boolean;
+  id?: string;
+  [key: string]: unknown;
+}
+
+const { kind, title, caption, controls = true, autoplay = true, id, ...rest } = Astro.props;
+const ui = getUi(localeFromUrl(Astro.url));
+const c = ui.anim.common;
+const titleId = `${id ?? kind}-title`;
+---
+
+<figure
+  class:list={['anim-figure', `anim-${kind}`]}
+  id={id}
+  data-anim
+  data-anim-kind={kind}
+  data-autoplay={autoplay ? 'true' : 'false'}
+  aria-labelledby={titleId}
+  {...rest}
+>
+  <div class="anim-head">
+    <p class="anim-title" id={titleId}>{title}</p>
+    {
+      controls && (
+        <div class="anim-controls" data-anim-controls>
+          <button
+            type="button"
+            class="btn ghost small"
+            data-anim-toggle
+            aria-pressed="true"
+            data-label-play={c.play}
+            data-label-pause={c.pause}
+          >
+            {c.pause}
+          </button>
+          <button type="button" class="btn ghost small" data-anim-replay>
+            {c.replay}
+          </button>
+        </div>
+      )
+    }
+  </div>
+  <div class="anim-stage"><slot /></div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

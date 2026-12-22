@@ -1,0 +1,70 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import OrbitControls from './OrbitControls.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const t = ui.anim.topology3d;
+const c = ui.anim.common;
+const modes = ['local', 'hosted', 'hybrid'] as const;
+---
+
+<AnimFigure
+  kind="topology3d"
+  id="deployment-topology-3d"
+  title={t.title}
+  caption={t.caption}
+  controls={false}
+  data-mode="local"
+  data-rx="56"
+  data-ry="-26"
+  data-spin="0.1"
+>
+  <div class="anim-tabs anim-js-only" role="tablist" aria-label={t.title}>
+    {
+      t.tabs.map((tab, i) => (
+        <button
+          type="button"
+          class="anim-tab"
+          role="tab"
+          aria-selected={i === 0 ? 'true' : 'false'}
+          data-topo-tab={modes[i]}
+        >
+          {tab}
+        </button>
+      ))
+    }
+  </div>
+  <div class="orbit-viewport topo3d-viewport">
+    <div class="orbit-scene" data-orbit-scene>
+      <div class="orbit-floor" aria-hidden="true"></div>
+      <div class="topo3d-site">
+        <span class="anim-kicker">{t.zones.site}</span>
+        <strong>{t.zones.data}</strong>
+        <span class="topo3d-chip anim-chip accent">{t.flow[0]}</span>
+      </div>
+      <div class="topo3d-gateway">
+        <span class="anim-kicker">{t.zones.gateway}</span>
+        <span class="topo3d-chip anim-chip ok">{t.flow[2]}</span>
+      </div>
+      <div class="topo3d-cloud">
+        <strong>{t.zones.model}</strong>
+        <span class="anim-kicker">{t.zones.api}</span>
+        <span class="topo3d-chip anim-chip warn">{t.flow[1]}</span>
+      </div>
+      <span class="topo3d-packet packet-a" aria-hidden="true"></span>
+      <span class="topo3d-packet packet-b" aria-hidden="true"></span>
+      <span class="topo3d-packet packet-c" aria-hidden="true"></span>
+    </div>
+  </div>
+  <OrbitControls />
+  <p class="anim-note">{c.dragHint}</p>
+  {
+    modes.map((mode, i) => (
+      <p class="anim-note topo3d-note" data-topo-note={mode} hidden={i !== 0}>
+        {t.notes[i]}
+      </p>
+    ))
+  }
+</AnimFigure>

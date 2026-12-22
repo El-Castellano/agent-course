@@ -67,6 +67,8 @@ The important properties are not “cloud” or “local” labels; they are:
 - **Who controls the egress path**, with allow-lists, logging, and rate limits at the gateway.
 - **Where authority lives**: the remote model may propose a camera move, but the local motion runtime validates the point, geofence, and interlocks before anything moves.
 
+<DeploymentTopology3D />
+
 <Note>
 
 Do not treat “the model is hosted” as automatically unsafe, or “the model is local” as automatically safe. A small local model can still hallucinate destructive tool arguments, and a hosted model can be used safely when the surrounding permissions and data flows are controlled. Evaluate the whole architecture.
@@ -92,6 +94,8 @@ A checkpoint is a saved snapshot of enough state to continue: task id, completed
 
 For SimPilot, “step 3 submitted” is not enough. The checkpoint should record the solver job id, submission time, idempotency key, and the last known solver status. If the orchestrator crashes while polling, a restarted process can reattach to the existing job instead of launching a second one.
 
+<CheckpointRecovery />
+
 ### Idempotency
 
 Distributed systems deliver retries; agents make retries more likely because timeouts and uncertain outcomes are common. <Term id="idempotency">Idempotency</Term> means repeating the same operation has no additional effect.
@@ -99,6 +103,8 @@ Distributed systems deliver retries; agents make retries more likely because tim
 - A `write_finding` call should include a `client_request_id` derived from task id and point id; the service rejects or returns the existing record on duplicate submission.
 - A `request_mesh` or `submit_job` call should use a deterministic job key so a retry returns the existing job rather than creating another.
 - The agent should record an “attempted” marker before a side-effecting call and reconcile after a crash by querying the tool's state.
+
+<IdempotencyDemo />
 
 <KeyIdea>
 
@@ -138,6 +144,8 @@ Model usage is metered; loops multiply usage. Track cost at the task level and r
 - Watch for context pollution: repeated large tool outputs and long reasoning traces are common sources of silent spend growth.
 - Add alert thresholds and circuit breakers for abnormal spend patterns.
 
+<BudgetMeter />
+
 ## Sandboxing, permissions, and safety boundaries
 
 This is the part of deployment where aerospace and mechanical engineering habits matter most: **defense in depth, fail-safe defaults, and the assumption that the model will sometimes be wrong**.
@@ -157,6 +165,8 @@ This is the part of deployment where aerospace and mechanical engineering habits
 | Irreversible action from a bad decision | <Term id="dry-run">Dry run</Term> mode, pre-action approval, two-person rule for safety-critical writes | Workflow controller / human approval service |
 | Stuck or compromised agent | Watchdog, deadline, kill switch, safe hold state | Orchestrator / supervisory controller |
 | Credential or data exfiltration | No direct internet from edge, egress allow-list, secret redaction, scoped tokens | Network and gateway policy |
+
+<PermissionGate />
 
 <Analogy>
 
@@ -203,6 +213,8 @@ If behavior depends on a configuration file, model version, tool implementation,
 | <Term id="canary-release">Canary release</Term> | New version handles a small fraction of real tasks | Error rate, escalation quality, cost per task, human override rate |
 | Full rollout | New version handles all tasks | Ongoing dashboards, periodic re-evaluation, rollback readiness |
 | Rollback | Previous version restored with its pinned config and tools | Incident containment; confirm state compatibility |
+
+<RolloutDemo />
 
 State migrations matter too. If a tool schema or inspection state format changes, old checkpoints and in-flight tasks may be unreadable. Plan migrations, or keep backward-compatible readers until long-running tasks drain.
 

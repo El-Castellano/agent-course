@@ -1,0 +1,55 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const t = ui.anim.topology;
+const fmt = (value: number) => formatNumber(value, ui.digits);
+---
+
+<AnimFigure kind="topology" id="topology-compare" title={t.title} caption={t.caption}>
+  <div class="topo-grid">
+    <section class="topo-col topo-hier">
+      <header class="topo-head">
+        <strong>{t.hierarchical}</strong>
+        <span class="anim-chip ok">{t.ownerClear}</span>
+      </header>
+      <div class="topo-owner anim-box">{ui.anim.dispatch.orchestrator}</div>
+      <div class="topo-children">
+        {
+          ui.anim.dispatch.specialists.map((spec, i) => (
+            <div class="topo-child" style={`--i:${i}`}>
+              <span class="anim-chip accent">{fmt(1)}</span>
+              {spec.name}
+            </div>
+          ))
+        }
+      </div>
+      <div class="topo-foot">
+        <span class="anim-chip">{`${t.messages}: ${fmt(4)}`}</span>
+        <span class="anim-chip ok">✓ {t.done}</span>
+      </div>
+    </section>
+
+    <section class="topo-col topo-peer">
+      <header class="topo-head">
+        <strong>{t.peer}</strong>
+        <span class="anim-chip bad">{t.ownerUnclear}</span>
+      </header>
+      <div class="topo-ring" aria-hidden="true">
+        <span class="topo-ring-node" style="--a:0">A</span>
+        <span class="topo-ring-node" style="--a:120">B</span>
+        <span class="topo-ring-node" style="--a:240">C</span>
+        <span class="topo-ring-core">↻</span>
+      </div>
+      <ol class="topo-rounds">
+        {t.peerRounds.map((round, i) => <li class="anim-code" style={`--i:${i}`}>{round}</li>)}
+      </ol>
+      <div class="topo-foot">
+        <span class="anim-chip">{`${t.rounds}: ${fmt(t.peerRounds.length)}`}</span>
+        <span class="anim-chip warn">⛔ {t.capped}</span>
+      </div>
+    </section>
+  </div>
+</AnimFigure>

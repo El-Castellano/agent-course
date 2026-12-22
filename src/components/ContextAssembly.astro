@@ -4,35 +4,96 @@ import { localeFromUrl } from '../lib/url';
 
 const ui = getUi(localeFromUrl(Astro.url));
 const a = ui.assembly;
+const m = ui.anim.assembly;
+const c = ui.anim.common;
+const obs = ['obs 01 · image P1', 'obs 02 · score P1', 'obs 03 · image P2', 'obs 04 · log dump'];
 ---
 
-<figure class="architecture-figure" aria-labelledby="context-assembly-caption">
+<figure
+  class="architecture-figure anim-figure anim-assembly"
+  aria-labelledby="context-assembly-caption"
+  data-anim
+  data-anim-kind="assembly"
+  data-autoplay="true"
+>
+  <div class="anim-head">
+    <p class="anim-title">{m.title}</p>
+    <div class="anim-controls" data-anim-controls>
+      <button
+        type="button"
+        class="btn ghost small"
+        data-anim-toggle
+        aria-pressed="true"
+        data-label-play={c.play}
+        data-label-pause={c.pause}
+      >
+        {c.pause}
+      </button>
+      <button type="button" class="btn ghost small" data-anim-replay>
+        {c.replay}
+      </button>
+    </div>
+  </div>
+
   <div class="context-stack">
-    <div class="context-layer config-layer">
+    <div class="context-layer config-layer" style="--i:0">
       <span class="layer-tag">{a.configTag}</span>
       <strong>aeroinspect.agent.md</strong>
       <span>{a.configDetail}</span>
     </div>
-    <div class="stack-arrow" aria-hidden="true">↓ {a.arrow1} ↓</div>
-    <div class="context-layer runtime-layer">
+    <div class="stack-arrow" style="--i:0" aria-hidden="true">↓ {a.arrow1} ↓</div>
+    <div class="context-layer runtime-layer" style="--i:1">
       <span class="layer-tag">{a.runtimeTag}</span>
       <ul>
         {a.runtimeItems.map((item) => <li>{item}</li>)}
       </ul>
     </div>
-    <div class="stack-arrow" aria-hidden="true">↓ {a.arrow2} ↓</div>
-    <div class="context-layer model-layer">
+    <div class="stack-arrow" style="--i:1" aria-hidden="true">↓ {a.arrow2} ↓</div>
+    <div class="context-layer model-layer" style="--i:2">
       <span class="layer-tag">{a.modelTag}</span>
       <strong>{a.modelStrong}</strong>
       <span>{a.modelDetail}</span>
     </div>
-    <div class="stack-arrow" aria-hidden="true">↓ {a.arrow3} ↓</div>
-    <div class="context-layer tool-layer">
+    <div class="stack-arrow" style="--i:2" aria-hidden="true">↓ {a.arrow3} ↓</div>
+    <div class="context-layer tool-layer" style="--i:3">
       <span class="layer-tag">{a.toolTag}</span>
       <strong>{a.toolStrong}</strong>
       <span>{a.toolDetail}</span>
     </div>
   </div>
+
+  <ol class="assembly-steps" aria-label={m.budgetLabel}>
+    {m.steps.map((step, i) => <li class="assembly-step" style={`--i:${i}`}>{step}</li>)}
+  </ol>
+
+  <div class="assembly-budget" aria-label={m.budgetLabel}>
+    <div class="assembly-budget-head">
+      <span>{m.budgetLabel}</span>
+      <span class="assembly-trim">{m.truncated}</span>
+    </div>
+    <div class="assembly-bar" aria-hidden="true">
+      <span class="assembly-seg config"></span>
+      <span class="assembly-seg runtime"></span>
+      <span class="assembly-seg history"></span>
+    </div>
+    <div class="assembly-bar-legend">
+      <span><i style="background: var(--key-border)"></i>{m.budgetConfig}</span>
+      <span><i style="background: var(--accent)"></i>{m.budgetRuntime}</span>
+      <span><i style="background: var(--success)"></i>{m.budgetHistory}</span>
+    </div>
+    <div class="assembly-history" aria-hidden="true">
+      {
+        obs.map((item, i) => (
+          <div class="assembly-obs" style={`--i:${i}`}>
+            <span class="anim-mono">{item}</span>
+            <span class="anim-chip warn">{m.truncated}</span>
+          </div>
+        ))
+      }
+    </div>
+    <p class="anim-note">{m.budgetNote}</p>
+  </div>
+
   <figcaption id="context-assembly-caption">
     {a.captionPre} <em>{a.captionEm}</em> {a.captionPost}
   </figcaption>

@@ -1,0 +1,32 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const m = ui.anim.morph;
+---
+
+<AnimFigure kind="morph" id="config-morph" title={m.title} caption={m.caption}>
+  <div class="morph-grid">
+    <p class="morph-col-head morph-weak-head">{m.weak}</p>
+    <span></span>
+    <p class="morph-col-head morph-strong-head">{m.strong}</p>
+    {
+      m.pairs.map((pair, i) => (
+        <div class="morph-row" style={`--i:${i}`}>
+          <div class="morph-card morph-weak">
+            <span class="anim-chip">{pair.tag}</span>
+            <p>{pair.weak}</p>
+          </div>
+          <div class="morph-link" aria-hidden="true">
+            <span>→</span>
+          </div>
+          <div class="morph-card morph-strong">
+            <p>{pair.strong}</p>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</AnimFigure>

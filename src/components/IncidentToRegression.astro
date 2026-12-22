@@ -1,0 +1,30 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const inc = ui.anim.incident;
+---
+
+<AnimFigure kind="incident" id="incident-to-regression" title={inc.title} caption={inc.caption}>
+  <ol class="inc-steps">
+    {
+      inc.steps.map((step, i) => (
+        <li class="inc-step" style={`--i:${i}`}>
+          <span class="inc-num">{formatNumber(i + 1, ui.digits)}</span>
+          <span>{step}</span>
+        </li>
+      ))
+    }
+  </ol>
+  <div class="inc-case anim-box">
+    <div class="inc-case-head">
+      <span class="anim-chip accent anim-mono">{inc.caseId}</span>
+      <span class="anim-chip ok inc-badge">✓ {inc.badge}</span>
+    </div>
+    <p class="inc-line anim-code">{inc.input}</p>
+    <p class="inc-line anim-code">✓ {inc.expect}</p>
+    <p class="inc-line anim-code inc-forbid">⛔ {inc.forbid}</p>
+  </div>
+</AnimFigure>

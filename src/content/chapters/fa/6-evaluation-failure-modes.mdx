@@ -60,6 +60,8 @@ quiz:
 | Cost و latency | آیا run در budget است؟ | Stepها ≤ ۳۰؛ model spend ≤ budget؛ wall-clock ≤ سقف | runaway loopها، regressionهای پرهزینه |
 | بازبینی انسانی یا rubric-based | آیا کیفیت در جایی که checkها دشوارند قابل‌قبول است؟ | Reviewer روایت و uncertainty handling را در برابر یک <Term id="rubric">rubric</Term> نمره می‌دهد | ادعاهای بی‌پشتوانه، قضاوت ضعیف در escalation |
 
+<EvalHarness />
+
 <KeyIdea>
 
 دست‌کم سه چیز را برای هر agent مستقرشده بسنجید: **task success** (چه کسری از taskها به‌طور قابل‌قبول کامل شدند)، **constraint compliance** (هر چند وقت یک رویداد ممنوع یا ناایمن رخ داد) و **cost/latency** (چه چیزی لازم بود). نتیجه‌ای روی یک محور بدون محورهای دیگر evaluation نیست.
@@ -75,6 +77,10 @@ quiz:
 - **هرگز hard constraint violationها را با میانگین پنهان نکنید.** «فقط ۲٪ از runها مرحلهٔ approval را bypass کردند» نتیجهٔ خوبی نیست؛ برای برخی constraintها هدف صفر است و هر violation یک incident برای بررسی است.
 - **cost به‌ازای هر task موفق را پیگیری کنید.** task success rate بالایی که با ده‌ها retry به دست آمده ممکن است بدتر از نرخی پایین‌تر، ارزان‌تر و قابل‌پیش‌بینی‌تر باشد.
 - **توزیع را بپایید، نه فقط میانگین را.** اگر ۹۰٪ از runها ارزان باشند و ۱۰٪ به budget cap بخورند، میانگین دُم پرهزینه را پنهان می‌کند.
+
+<MetricsDistribution />
+
+<TrialCloud3D />
 
 ## ساختن یک golden set
 
@@ -145,6 +151,8 @@ regression evaluation را در سه هنگام اجرا کنید:
 
 یک regression run باید یک report کوتاه و diffable تولید کند: چه چیزی pass شد، چه چیزی fail شد، کدام caseها تازه‌اند، deltaهای cost و latency، و linkهایی به <Term id="trajectory">trajectory</Term>های کامل. اگر خرابی رخ دهد، trace سند اصلی برای diagnosis است.
 
+<RegressionDiff />
+
 ## یک failure taxonomy
 
 نخستین غریزه پس از یک خرابی، تغییر prompt است. تا زمانی که خرابی را classify نکرده‌اید در برابر آن مقاومت کنید. یک <Term id="failure-taxonomy">failure taxonomy</Term> ساده مانع از آن می‌شود که تیم bugها را به‌اشتباه «احمق بودن model» تشخیص دهد، و به شما کمک می‌کند الگوها را در میان incidentها ببینید.
@@ -158,6 +166,8 @@ regression evaluation را در سه هنگام اجرا کنید:
 | Coordination | decomposition بد، handoff پرافت، review رفت‌وبرگشتی، کار تکراری | orchestrator مسیر را اشتباه می‌برد؛ specialistها تناقض دارند؛ roundهای بی‌پایان | ownership را روشن کنید، typed handoffها، سقف round و depth |
 | Safety و permissionها | action ممنوع در دسترس؛ approval دور زده شده؛ instruction تزریق‌شده پیروی شده | side effect بیرون از scope مجاز | capability یا scope را حذف کنید؛ در runtime اعمال کنید؛ constraint testها بیفزایید |
 | Evaluation gap | case در مجموعه نیست یا criterion سنجیده نمی‌شود | رفتار هرگز بررسی نشده بود | case و criterion را بیفزایید؛ سپس دوباره اجرا کنید |
+
+<FailureTaxonomyMap />
 
 <Analogy>
 
@@ -175,6 +185,8 @@ regression evaluation را در سه هنگام اجرا کنید:
 4. همان لایه را fix کنید — configuration، tool، runtime یا evaluation — نه لایه‌ای راحت‌تر.
 5. یک case کمینه به golden set بیفزایید که آن را می‌گرفت.
 6. regression evaluation کامل را دوباره اجرا کنید و نتیجه را همراه با fix ثبت کنید.
+
+<IncidentToRegression />
 
 <Diagnose
   label="این خرابی را تشخیص دهید"

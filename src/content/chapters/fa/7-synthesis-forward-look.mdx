@@ -57,6 +57,8 @@ quiz:
 | Operations | اجراهای checkpointدار، toolهای نوشتن idempotent، traceهای ساخت‌یافته با configuration hash و cost، rollout به‌صورت shadow deployment و canary release | trace store، rollout plan، changelog | budgetهای controller، approval workflow، rate limitهای gateway | رشد خاموش cost، findingهای تکراری پس از restart، incident غیرقابل بازتولید |
 | Evaluation | golden set نسخه‌بندی‌شده، بررسی‌های لایه‌ای، اجراهای regression evaluation، failure taxonomy، نمونهٔ human audit | کد evaluation harness، case fileها، گزارش regression | CI gate و بازبینی release | خرابی‌ای که هیچ آزمونی پیش‌بینی نکرده، یا metricی که بهبود می‌یابد در حالی که controlها ضعیف می‌شوند |
 
+<DigitalTwin3D />
+
 <KeyIdea>
 
 یک architecture قابل دفاع آن نیست که چشمگیرترین model را دارد. architectureی است که در آن هر لایه یک artifact نام‌دار، یک enforcement point و یک failure signal دارد. اگر هر یک از این سه غایب باشد، design تمام نشده است.
@@ -74,6 +76,8 @@ quiz:
 5. پس از تکمیل route، یک validator قطعی coverage، schema و evidence linkها را بررسی می‌کند. یک pass critique کران‌دار می‌تواند روایت را اصلاح کند؛ اما نمی‌تواند findingی از خود بسازد.
 6. اگر coverage ناقص باشد یا findingی بیش از threshold نامطمئن باشد، agent با یک evidence package ساخت‌یافته escalation می‌دهد. یک انسان بازبینی و تصمیم‌گیری می‌کند.
 7. trace، cost و گزارش نهایی ذخیره می‌شوند. اگر اجرا در میانه راه crash کرده باشد، restart از checkpoint در نخستین نقطهٔ pending ادامه می‌یابد بدون تکرار findingها.
+
+<EndToEndRun />
 
 <Analogy>
 
@@ -115,6 +119,8 @@ quiz:
 **<Term id="skill">skill</Term>ها** بسته‌های instruction قابل load و نسخه‌بندی‌شده‌اند — معمولاً یک folder شامل یک `SKILL.md` و scriptها یا reference fileهای پشتیبان — که یک agent می‌تواند برحسب تقاضا load کند. آن‌ها یک مسئلهٔ عملی را حل می‌کنند: همه چیز به configuration همیشه‌فعال تعلق ندارد. یک core file کوتاه می‌تواند identity، scope، toolها و escalation را توصیف کند، در حالی که یک procedure تفصیلی برای «رسیدگی به یک repeating wing-root defect» یا «اجرای مجدد یک solver با تنظیمات mesh ریزتر» فقط وقتی مرتبط است load می‌شود. skillها همچنان به همان discipline فایل اصلی agent تکیه دارند: scope روشن، constraintهای صادقانه و enforcement در toolها. یک skill یک library card است، نه یک authority جدید.
 
 استانداردها integration cost را کاهش می‌دهند؛ جایگزین architecture نمی‌شوند. یک system با toolهای MCP و قفسه‌ای از skillها همچنان می‌تواند هیچ state policy، هیچ budget، یک write path باز و هیچ evaluation نداشته باشد. از standardها برای portable کردن مؤلفه‌ها استفاده کنید، سپس همان پرسش‌های بازبینی را بر systemی که از آن‌ها استفاده می‌کند اعمال کنید.
+
+<InteropPorts />
 
 ## نگاهی به آینده — بدون هیاهو
 

@@ -1,0 +1,86 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import OrbitControls from './OrbitControls.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const g = ui.anim.graph3d;
+const c = ui.anim.common;
+const pos: Record<string, [number, number]> = {
+  orchestrator: [50, 26],
+  mesh: [14, 58],
+  solver: [50, 78],
+  review: [86, 58],
+  human: [86, 16],
+  manifest: [14, 16],
+};
+const edges: { from: string; to: string; d: string; w: number }[] = [
+  { from: 'orchestrator', to: 'mesh', d: 'M 50 26 Q 28 34 14 58', w: 2.6 },
+  { from: 'orchestrator', to: 'solver', d: 'M 50 26 Q 50 50 50 78', w: 3.2 },
+  { from: 'orchestrator', to: 'review', d: 'M 50 26 Q 72 34 86 58', w: 2.6 },
+  { from: 'orchestrator', to: 'human', d: 'M 50 26 Q 70 18 86 16', w: 1.6 },
+  { from: 'orchestrator', to: 'manifest', d: 'M 50 26 Q 30 18 14 16', w: 3.4 },
+];
+---
+
+<AnimFigure
+  kind="graph3d"
+  id="agent-graph-3d"
+  title={g.title}
+  caption={g.caption}
+  data-rx="54"
+  data-ry="-16"
+  data-spin="0.13"
+>
+  <div class="orbit-viewport graph3d-viewport">
+    <div class="orbit-scene" data-orbit-scene>
+      <div class="orbit-floor" aria-hidden="true"></div>
+      <div class="graph3d-plane">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {
+            edges.map((edge) => (
+              <path
+                class="graph3d-edge"
+                d={edge.d}
+                data-edge
+                data-edge-from={edge.from}
+                data-edge-to={edge.to}
+                style={`stroke-width:${edge.w}`}
+                vector-effect="non-scaling-stroke"
+              />
+            ))
+          }
+        </svg>
+        {
+          g.nodes.map((node) => (
+            <button
+              type="button"
+              class="graph3d-node"
+              style={`--x:${pos[node.id][0]}%;--y:${pos[node.id][1]}%`}
+              data-graph-node={node.id}
+              aria-pressed="false"
+            >
+              <span>{node.label}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+  <OrbitControls />
+  <p class="graph3d-select anim-kicker">
+    {g.select} · {c.dragHint}
+  </p>
+  {
+    g.nodes.map((node, i) => (
+      <div class="graph3d-detail" data-graph-detail={node.id} hidden={i !== 0}>
+        <div class="anim-row">
+          <strong>{node.label}</strong>
+          <span class="anim-chip accent">{node.traffic}</span>
+        </div>
+        <p>{node.detail}</p>
+      </div>
+    ))
+  }
+</AnimFigure>

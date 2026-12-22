@@ -1,0 +1,44 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const s = ui.anim.scene;
+const xPattern = [8, 20, 32, 44, 56, 68, 80, 92];
+const yPattern = [52, 38, 54, 40, 56, 42, 54, 36];
+const tools = [s.capture, s.assess, s.record, s.escalate];
+---
+
+<AnimFigure kind="scene" id="aeroinsp-scene" title={s.title} caption={s.caption}>
+  <div class="scene" role="img" aria-label={s.title}>
+    <div class="scene-hangar" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <div class="scene-wing" aria-hidden="true">
+      <span class="scene-wing-rib"></span>
+      <span class="scene-wing-rib"></span>
+      <span class="scene-wing-rib"></span>
+    </div>
+    {
+      s.points.map((point, i) => (
+        <span
+          class="scene-point"
+          style={`--x:${xPattern[i]}%;--y:${yPattern[i]}%;--i:${i}`}
+        >
+          <i>{formatNumber(i + 1, ui.digits)}</i>
+          <b>{point}</b>
+        </span>
+      ))
+    }
+    <div class="scene-drone" aria-hidden="true">
+      <span class="scene-drone-body"></span>
+      <span class="scene-drone-arm"></span>
+      <span class="scene-drone-arm"></span>
+    </div>
+  </div>
+  <div class="scene-log" aria-hidden="true">
+    {tools.map((tool, i) => <span class="scene-tool anim-mono" style={`--i:${i}`}>{tool}</span>)}
+    <span class="scene-tool scene-tool-report" style={`--i:${tools.length}`}>{s.report}</span>
+  </div>
+</AnimFigure>

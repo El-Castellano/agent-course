@@ -1,0 +1,38 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const h = ui.anim.handoff;
+---
+
+<AnimFigure kind="handoff" id="handoff-packet" title={h.title} caption={h.caption} controls={false}>
+  <div class="anim-row handoff-bar">
+    <button
+      type="button"
+      class="anim-tab anim-js-only"
+      data-handoff-toggle
+      aria-pressed="false"
+      data-label-hide={h.hide}
+      data-label-show={h.show}
+    >
+      {h.hide}
+    </button>
+    <span class="handoff-status handoff-ok anim-chip ok">✓ {h.ok}</span>
+    <span class="handoff-status handoff-fail anim-chip bad">✕ {h.fail}</span>
+  </div>
+  <dl class="handoff-fields">
+    {
+      h.fields.map((field) => (
+        <div class:list={['handoff-field', field.evidence && 'is-evidence']}>
+          <dt class="anim-code">{field.key}</dt>
+          <dd>
+            {field.value}
+            {field.evidence && <span class="anim-chip accent handoff-ev-tag">evidence</span>}
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+</AnimFigure>

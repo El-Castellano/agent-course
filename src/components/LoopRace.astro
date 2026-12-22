@@ -1,0 +1,75 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const r = ui.anim.race;
+const fmt = (value: number | string) => formatNumber(value, ui.digits);
+---
+
+<AnimFigure
+  kind="race"
+  id="loop-race"
+  title={r.title}
+  caption={r.caption}
+  data-digits={ui.digits}
+>
+  <div class="race-grid">
+    <article
+      class="racer racer-unbounded"
+      data-racer
+      data-max="12"
+      data-cap="10"
+      data-tokens-per-step="1400"
+      data-cost-per-step="0.06"
+    >
+      <header class="racer-head">
+        <strong>{r.unbounded}</strong>
+        <span class="anim-chip bad">{r.budgetOut}</span>
+      </header>
+      <div class="racer-track" aria-hidden="true">
+        <span class="racer-bar" data-racer-bar style={`width:${(10 / 12) * 100}%`}></span>
+      </div>
+      <dl class="racer-stats">
+        <div><dt>{r.steps}</dt><dd data-racer-steps>{fmt(10)}</dd></div>
+        <div><dt>{r.tokens}</dt><dd data-racer-tokens>{fmt('14,000')}</dd></div>
+        <div><dt>{r.cost}</dt><dd data-racer-cost>{`$${fmt('0.60')}`}</dd></div>
+      </dl>
+      <p class="racer-outcome is-bad" data-outcome-over>
+        <span aria-hidden="true">✕</span> {r.unboundedOutcome}
+      </p>
+      <p class="racer-phases anim-mono" aria-hidden="true">
+        {`${r.critique} → ${r.revise} → ${r.refine} → ${r.tick} → ${r.budgetOut}`}
+      </p>
+    </article>
+
+    <article
+      class="racer racer-bounded"
+      data-racer
+      data-max="6"
+      data-cap="6"
+      data-tokens-per-step="900"
+      data-cost-per-step="0.03"
+    >
+      <header class="racer-head">
+        <strong>{r.bounded}</strong>
+        <span class="anim-chip ok">{r.accept}</span>
+      </header>
+      <div class="racer-track" aria-hidden="true">
+        <span class="racer-bar" data-racer-bar style="width:100%"></span>
+      </div>
+      <dl class="racer-stats">
+        <div><dt>{r.steps}</dt><dd data-racer-steps>{fmt(6)}</dd></div>
+        <div><dt>{r.tokens}</dt><dd data-racer-tokens>{fmt('5,400')}</dd></div>
+        <div><dt>{r.cost}</dt><dd data-racer-cost>{`$${fmt('0.18')}`}</dd></div>
+      </dl>
+      <p class="racer-outcome is-ok" data-outcome-done>
+        <span aria-hidden="true">✓</span> {r.boundedOutcome}
+      </p>
+      <p class="racer-phases anim-mono" aria-hidden="true">
+        {`${r.critique} → ${r.revise} → ${r.critique} → ${r.revise} → ${r.accept}`}
+      </p>
+    </article>
+  </div>
+</AnimFigure>

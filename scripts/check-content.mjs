@@ -41,6 +41,40 @@ const ALLOWED_COMPONENTS = new Set([
   'LoopDiagram',
   'ContextAssembly',
   'Checklist',
+  'AeroInspectScene',
+  'WingModel3D',
+  'ConfigPipeline',
+  'ConfigMorph',
+  'ContextStack3D',
+  'HumanGate',
+  'RouteInspection',
+  'LoopRace',
+  'DronePath3D',
+  'Workbench',
+  'CompactionDemo',
+  'MemorySorter',
+  'MemoryFailures',
+  'TokenShelf3D',
+  'OrchestratorFlow',
+  'TopologyCompare',
+  'HandoffPacket',
+  'SimPilotFlow',
+  'AgentGraph3D',
+  'RolloutDemo',
+  'CheckpointRecovery',
+  'IdempotencyDemo',
+  'BudgetMeter',
+  'PermissionGate',
+  'DeploymentTopology3D',
+  'EvalHarness',
+  'RegressionDiff',
+  'MetricsDistribution',
+  'IncidentToRegression',
+  'FailureTaxonomyMap',
+  'TrialCloud3D',
+  'EndToEndRun',
+  'DigitalTwin3D',
+  'InteropPorts',
 ]);
 
 const errors = [];
@@ -144,6 +178,8 @@ function checkLocale(locale) {
     const text = readFileSync(path, 'utf8');
     const data = parseFrontmatter(text, file, locale);
     const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+    const openTags = [...body.matchAll(/<([A-Z][A-Za-z0-9]*)\b/g)].map((m) => m[1]);
+    const componentTags = openTags.filter((tagName) => tagName !== 'Term').sort();
 
     if (data) {
       const num = data.num;
@@ -226,6 +262,7 @@ function checkLocale(locale) {
         minutes: data.minutes,
         objectives: Array.isArray(data.objectives) ? data.objectives.length : 0,
         quiz: quizMeta,
+        components: componentTags,
       });
     }
 
@@ -233,7 +270,6 @@ function checkLocale(locale) {
     if (/\{\{/.test(body)) fail(`${tag} ${file}: leftover {{...}} placeholder in body`);
 
     // Component usage.
-    const openTags = [...body.matchAll(/<([A-Z][A-Za-z0-9]*)\b/g)].map((m) => m[1]);
     const closingTags = [...body.matchAll(/<\/([A-Z][A-Za-z0-9]*)>/g)].map((m) => m[1]);
     for (const tagName of [...openTags, ...closingTags]) {
       if (!ALLOWED_COMPONENTS.has(tagName)) {
@@ -333,6 +369,12 @@ function checkParity(locale, result, primary) {
     }
     if (other.objectives !== base.objectives) {
       warn(`${tag} chapter ${num}: ${other.objectives} objectives vs ${base.objectives} in en`);
+    }
+    if ((other.components ?? []).join(',') !== (base.components ?? []).join(',')) {
+      fail(
+        `${tag} chapter ${num}: MDX components differ from en` +
+          ` (en: ${(base.components ?? []).join(' ') || 'none'}; ${locale}: ${(other.components ?? []).join(' ') || 'none'})`,
+      );
     }
     if (other.quiz.length !== base.quiz.length) {
       fail(`${tag} chapter ${num}: ${other.quiz.length} quiz questions vs ${base.quiz.length} in en`);

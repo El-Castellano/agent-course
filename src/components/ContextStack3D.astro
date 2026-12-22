@@ -1,0 +1,60 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import OrbitControls from './OrbitControls.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const s = ui.anim.stack3d;
+const c = ui.anim.common;
+---
+
+<AnimFigure
+  kind="stack3d"
+  id="context-stack-3d"
+  title={s.title}
+  caption={s.caption}
+  controls={false}
+  data-rx="56"
+  data-ry="-28"
+  data-spin="0.12"
+>
+  <div class="anim-row anim-js-only stack3d-buttons">
+    <button
+      type="button"
+      class="anim-tab"
+      data-stack-explode
+      aria-pressed="false"
+      data-explode-on={s.assemble}
+      data-explode-off={s.explode}
+    >
+      {s.explode}
+    </button>
+    <button
+      type="button"
+      class="anim-tab"
+      data-stack-budget
+      aria-pressed="false"
+      data-budget-on={s.within}
+      data-budget-off={s.over}
+    >
+      {s.over}
+    </button>
+  </div>
+  <div class="orbit-viewport stack3d-viewport">
+    <div class="orbit-scene stack3d-scene" data-orbit-scene>
+      {
+        s.layers.map((layer, i) => (
+          <div class="stack3d-layer" data-layer={i} style={`--z:${i}`}>
+            <span class="anim-kicker">{layer.tag}</span>
+            <strong class="anim-mono">{layer.label}</strong>
+            <span>{layer.detail}</span>
+          </div>
+        ))
+      }
+      <div class="stack3d-trim anim-chip warn">{s.truncated}</div>
+    </div>
+  </div>
+  <OrbitControls />
+  <p class="anim-note">{c.dragHint}</p>
+</AnimFigure>

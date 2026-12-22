@@ -57,6 +57,8 @@ Here is AeroInspect as it looks after the previous chapters have done their work
 | Operations | Checkpointed runs, idempotent write tools, structured traces with config hash and cost, shadow and canary rollout | Trace store, rollout plan, changelog | Controller budgets, approval workflow, gateway rate limits | Silent spend growth, duplicate findings after restart, unreproducible incident |
 | Evaluation | Versioned golden set, layered checks, regression runs, failure taxonomy, human audit sample | Harness code, case files, regression report | CI gate and release review | A failure that no test anticipated, or a metric improving while controls weaken |
 
+<DigitalTwin3D />
+
 <KeyIdea>
 
 A defensible agent architecture is not the one with the most impressive model. It is the one where every layer has a named artifact, an enforcement point, and a failure signal. If any of those three is missing, the design is not finished.
@@ -74,6 +76,8 @@ Trace a single run through the assembled system:
 5. After the route completes, a deterministic validator checks coverage, schema, and evidence links. A bounded critique pass can revise the narrative; it cannot invent findings.
 6. If coverage is incomplete or a finding is uncertain above threshold, the agent escalates with a structured evidence package. A human reviews and decides.
 7. The trace, cost, and final report are stored. If the run crashed midway, a restart resumes from the checkpoint at the first pending point without duplicating findings.
+
+<EndToEndRun />
 
 <Analogy>
 
@@ -115,6 +119,8 @@ The ecosystem around agents is still moving, but a few conventions are doing rea
 **<Term id="skill">Skills</Term>** are loadable, versioned instruction packages — typically a folder with a `SKILL.md` and supporting scripts or reference files — that an agent can pull in on demand. They address a practical problem: not everything belongs in the always-on configuration. A short core file can describe identity, scope, tools, and escalation, while a detailed procedure for “handling a repeating wing-root defect” or “re-running a solver with refined mesh settings” loads only when relevant. Skills still rely on the same discipline as the main agent file: clear scope, honest constraints, and enforcement in tools. A skill is a library card, not a new authority.
 
 Standards reduce integration cost; they do not substitute for architecture. A system with MCP tools and a shelf of skills can still have no state policy, no budgets, an open write path, and no evaluation. Use standards to make components portable, then apply the same review questions to the system that uses them.
+
+<InteropPorts />
 
 ## A look forward — without the hype
 

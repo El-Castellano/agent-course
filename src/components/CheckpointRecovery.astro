@@ -1,0 +1,36 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const c = ui.anim.checkpoint;
+---
+
+<AnimFigure kind="checkpoint" id="checkpoint-recovery" title={c.title} caption={c.caption}>
+  <ol class="ckpt-steps">
+    {
+      c.steps.map((step, i) => (
+        <li
+          class:list={[
+            'ckpt-step',
+            i === 3 && 'is-checkpoint',
+            i === 5 && 'is-crash',
+            i < 4 && 'is-skip',
+          ]}
+          style={`--i:${i}`}
+        >
+          <span class="ckpt-num">{formatNumber(i + 1, ui.digits)}</span>
+          <span class="ckpt-label">{step}</span>
+        </li>
+      ))
+    }
+  </ol>
+  <div class="ckpt-notes">
+    <span class="anim-chip ok">✓ {c.checkpoint}</span>
+    <span class="anim-chip bad">⚡ {c.crash}</span>
+    <span class="anim-chip accent">↻ {c.restart}</span>
+    <span class="anim-chip">{c.notRepeated}</span>
+    <span class="anim-chip ok">{c.reattach}</span>
+  </div>
+</AnimFigure>

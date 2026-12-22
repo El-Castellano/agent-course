@@ -1,0 +1,40 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const p = ui.anim.ports;
+---
+
+<AnimFigure kind="ports" id="interop-ports" title={p.title} caption={p.caption}>
+  <div class="ports">
+    <div class="ports-core anim-box">
+      <span class="anim-kicker">{p.core}</span>
+      <div class="ports-sockets">
+        {
+          p.plugs.map((plug, i) => (
+            <div class="ports-slot" style={`--i:${i}`}>
+              <span class="ports-plug-label">
+                <span class="ports-plug-dot" aria-hidden="true"></span>
+                {plug}
+              </span>
+              <span class="ports-plug" aria-hidden="true">
+                →
+              </span>
+              <span class="ports-socket" aria-hidden="true">
+                <i>{i + 1}</i>
+              </span>
+              <span class="anim-chip ok ports-snapped">✓ {p.snapped}</span>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+    <div class="ports-side">
+      <span class="anim-chip accent">{p.socket}</span>
+      <span class="anim-chip warn">⛔ {p.guard}</span>
+      <span class="anim-chip bad">{p.exposure}</span>
+    </div>
+  </div>
+</AnimFigure>

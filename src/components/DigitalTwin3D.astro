@@ -1,0 +1,75 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import OrbitControls from './OrbitControls.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const t = ui.anim.twin3d;
+const c = ui.anim.common;
+const pos: [number, number][] = [
+  [50, 12],
+  [84, 30],
+  [84, 68],
+  [50, 86],
+  [16, 68],
+  [16, 30],
+];
+---
+
+<AnimFigure
+  kind="twin3d"
+  id="digital-twin-3d"
+  title={t.title}
+  caption={t.caption}
+  data-rx="56"
+  data-ry="-18"
+  data-spin="0.09"
+>
+  <div class="orbit-viewport twin3d-viewport">
+    <div class="orbit-scene" data-orbit-scene>
+      <div class="orbit-floor" aria-hidden="true"></div>
+      <div class="twin3d-plane">
+        <span class="twin3d-core" aria-hidden="true">
+          <strong>AeroInspect</strong>
+        </span>
+        {
+          t.stages.map((stage, i) => (
+            <button
+              type="button"
+              class="twin3d-tile"
+              style={`--x:${pos[i][0]}%;--y:${pos[i][1]}%;--i:${i}`}
+              data-twin-stage={String(i)}
+              aria-pressed="false"
+            >
+              {stage.label}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+  <OrbitControls />
+  <p class="anim-note">{c.dragHint}</p>
+  {
+    t.stages.map((stage, i) => (
+      <div class="twin3d-detail" data-twin-detail={String(i)} hidden={i !== 0}>
+        <strong class="twin3d-detail-title">{stage.label}</strong>
+        <dl>
+          <div>
+            <dt class="anim-kicker">{t.artifact}</dt>
+            <dd class="anim-mono">{stage.artifact}</dd>
+          </div>
+          <div>
+            <dt class="anim-kicker">{t.enforced}</dt>
+            <dd>{stage.enforced}</dd>
+          </div>
+          <div>
+            <dt class="anim-kicker">{t.signal}</dt>
+            <dd>{stage.signal}</dd>
+          </div>
+        </dl>
+      </div>
+    ))
+  }
+</AnimFigure>

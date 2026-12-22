@@ -10,6 +10,8 @@ interface Props {
 const { pattern, caption } = Astro.props;
 const ui = getUi(localeFromUrl(Astro.url));
 const diagram = ui.loops[pattern];
+const c = ui.anim.common;
+const loopLabels = ui.anim.loop;
 
 // Steps that render as the amber "decision" box instead of a regular action.
 const decisionStep: Record<Props['pattern'], number> = {
@@ -20,12 +22,45 @@ const decisionStep: Record<Props['pattern'], number> = {
 };
 ---
 
-<figure class="loop-diagram" aria-labelledby={`loop-title-${pattern}`}>
-  <p class="loop-title" id={`loop-title-${pattern}`}>{diagram.title}</p>
+<figure
+  class="loop-diagram anim-figure anim-loop"
+  aria-labelledby={`loop-title-${pattern}`}
+  data-anim
+  data-anim-kind="loop"
+  data-autoplay="true"
+>
+  <div class="anim-head">
+    <p class="loop-title" id={`loop-title-${pattern}`}>{diagram.title}</p>
+    <div class="anim-controls" data-anim-controls>
+      <button
+        type="button"
+        class="btn ghost small"
+        data-loop-step
+      >
+        {loopLabels.step}
+      </button>
+      <button
+        type="button"
+        class="btn ghost small"
+        data-anim-toggle
+        aria-pressed="true"
+        data-label-play={c.play}
+        data-label-pause={c.pause}
+      >
+        {c.pause}
+      </button>
+      <button type="button" class="btn ghost small" data-anim-replay>
+        {c.replay}
+      </button>
+    </div>
+  </div>
   <ol class="loop-steps">
     {
       diagram.steps.map((step, index) => (
-        <li class:list={['loop-step', index === decisionStep[pattern] && 'decision']}>
+        <li
+          class:list={['loop-step', index === decisionStep[pattern] && 'decision']}
+          style={`--i:${index}`}
+        >
           <span class="loop-step-num">{formatNumber(index + 1, ui.digits)}</span>
           <span class="loop-step-body">
             <strong>{step.label}</strong>
@@ -42,6 +77,7 @@ const decisionStep: Record<Props['pattern'], number> = {
   </ol>
   <div class="loop-return">
     <span aria-hidden="true">↻</span> {diagram.loop}
+    <span class="loop-token" aria-hidden="true"></span>
   </div>
   <figcaption>{caption ?? diagram.caption}</figcaption>
 </figure>

@@ -1,0 +1,58 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const w = ui.anim.workbench;
+---
+
+<AnimFigure
+  kind="workbench"
+  id="context-workbench"
+  title={w.title}
+  caption={w.caption}
+  controls={false}
+  data-digits={ui.digits}
+  data-full-label={w.fullLabel}
+>
+  <div class="anim-row anim-js-only wb-actions">
+    <button type="button" class="btn small" data-wb-add>{w.add}</button>
+    <button type="button" class="btn ghost small" data-wb-reset>{w.reset}</button>
+  </div>
+  <div class="wb-grid">
+    <section class="wb-desk" aria-label={w.desk}>
+      <div class="wb-desk-head">
+        <span class="anim-kicker">{w.desk}</span>
+        <span class="anim-chip">
+          <b data-wb-count>6</b> {w.countLabel}
+        </span>
+      </div>
+      <div class="wb-surface" data-wb-desk>
+        {
+          w.items.map((item, i) => (
+            <div
+              class:list={['wb-item', item.pinned && 'is-pinned']}
+              data-wb-item
+              data-order={i}
+              data-pinned={item.pinned ? 'true' : 'false'}
+            >
+              <strong>{item.name}</strong>
+              <span>{item.note}</span>
+            </div>
+          ))
+        }
+        {
+          w.noise.map((label) => (
+            <div class="wb-item is-noise" data-wb-item="noise" data-wb-noise hidden>
+              <strong class="anim-mono">{label}</strong>
+              <span>{w.fullLabel}</span>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+    <section class="wb-evicted" data-wb-evicted aria-label={w.evicted} data-empty-label={w.evicted}></section>
+  </div>
+  <p class="anim-note wb-status" data-wb-status role="status" aria-live="polite"></p>
+</AnimFigure>

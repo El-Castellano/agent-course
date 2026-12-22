@@ -1,0 +1,33 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const s = ui.anim.simpilot;
+---
+
+<AnimFigure kind="simpilot" id="simpilot-flow" title={s.title} caption={s.caption}>
+  <ol class="simpilot-steps">
+    {
+      s.steps.map((step, i) => (
+        <li class="simpilot-step" style={`--i:${i}`}>
+          <span class="simpilot-num">{i + 1}</span>
+          <strong>{step}</strong>
+        </li>
+      ))
+    }
+  </ol>
+  <div class="simpilot-bottom">
+    <div class="simpilot-manifest anim-box">
+      <span class="anim-kicker">{s.manifest}</span>
+      <ul>
+        {s.rows.map((row, i) => <li class="anim-code" style={`--i:${i}`}>{`${row} ✓`}</li>)}
+      </ul>
+    </div>
+    <div class="simpilot-side">
+      <p class="anim-chip bad simpilot-conflict">✕ {s.conflict}</p>
+      <p class="anim-chip ok simpilot-done">✓ {s.done}</p>
+    </div>
+  </div>
+</AnimFigure>

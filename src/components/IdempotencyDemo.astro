@@ -1,0 +1,75 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const d = ui.anim.idempotency;
+---
+
+<AnimFigure kind="idempotency" id="idempotency-demo" title={d.title} caption={d.caption} controls={false}>
+  <div class="anim-tabs anim-js-only" role="tablist" aria-label={d.title}>
+    <button
+      type="button"
+      class="anim-tab"
+      role="tab"
+      id="idem-tab-same"
+      aria-controls="idem-panel-same"
+      aria-selected="true"
+      data-idem-mode="same"
+    >
+      {d.same}
+    </button>
+    <button
+      type="button"
+      class="anim-tab"
+      role="tab"
+      id="idem-tab-fresh"
+      aria-controls="idem-panel-fresh"
+      aria-selected="false"
+      data-idem-mode="fresh"
+    >
+      {d.fresh}
+    </button>
+  </div>
+
+  <div class="idem-panel" role="tabpanel" id="idem-panel-same" aria-labelledby="idem-tab-same" data-idem-panel="same">
+    <div class="idem-flow">
+      <div class="idem-call anim-box">
+        <span class="anim-kicker">{d.request}</span>
+        <code class="anim-code">{d.call1}</code>
+      </div>
+      <span class="idem-arrow" aria-hidden="true">→</span>
+      <span class="anim-chip ok">{d.created}</span>
+    </div>
+    <div class="idem-flow">
+      <div class="idem-call anim-box">
+        <span class="anim-kicker">{d.request}</span>
+        <code class="anim-code">{d.call2Same}</code>
+      </div>
+      <span class="idem-arrow" aria-hidden="true">→</span>
+      <span class="anim-chip ok">{d.result}: {d.existing}</span>
+    </div>
+    <p class="anim-note">{d.noteSame}</p>
+  </div>
+
+  <div class="idem-panel" role="tabpanel" id="idem-panel-fresh" aria-labelledby="idem-tab-fresh" data-idem-panel="fresh" hidden>
+    <div class="idem-flow">
+      <div class="idem-call anim-box">
+        <span class="anim-kicker">{d.request}</span>
+        <code class="anim-code">{d.call1}</code>
+      </div>
+      <span class="idem-arrow" aria-hidden="true">→</span>
+      <span class="anim-chip ok">{d.created}</span>
+    </div>
+    <div class="idem-flow">
+      <div class="idem-call anim-box">
+        <span class="anim-kicker">{d.request}</span>
+        <code class="anim-code">{d.call2Fresh}</code>
+      </div>
+      <span class="idem-arrow" aria-hidden="true">→</span>
+      <span class="anim-chip bad">{d.duplicate}</span>
+    </div>
+    <p class="anim-note">{d.noteFresh}</p>
+  </div>
+</AnimFigure>

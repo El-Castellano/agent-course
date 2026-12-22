@@ -1,0 +1,39 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const m = ui.anim.metrics;
+// 100 runs: 2 constraint violations (still counted as task successes), 10 hit the budget cap.
+const violations = new Set([87, 96]);
+const capped = new Set([8, 18, 27, 36, 45, 54, 63, 72, 81, 90]);
+const dots = Array.from({ length: 100 }, (_, i) => ({
+  kind: violations.has(i) ? 'violation' : capped.has(i) ? 'capped' : 'pass',
+}));
+---
+
+<AnimFigure kind="metrics" id="metrics-distribution" title={m.title} caption={m.caption}>
+  <div class="metrics-head">
+    <span class="anim-chip accent metrics-headline">{m.headline}</span>
+    <span class="anim-chip bad metrics-reveal">{m.reveal}</span>
+    <span class="anim-chip warn metrics-tail">{m.tail}</span>
+  </div>
+  <div class="metrics-grid" role="img" aria-label={m.trials}>
+    {
+      dots.map((dot, i) => (
+        <span
+          class:list={['metrics-dot', `is-${dot.kind}`]}
+          style={`--i:${i}`}
+        />
+      ))
+    }
+  </div>
+  <div class="anim-legend">
+    <span><i class="anim-dot ok"></i>{m.pass}</span>
+    <span><i class="anim-dot warn"></i>{m.capped}</span>
+    <span><i class="anim-dot bad"></i>{m.violation}</span>
+    <span>{m.trials}</span>
+  </div>
+  <p class="anim-note metrics-insight">{m.insight}</p>
+</AnimFigure>

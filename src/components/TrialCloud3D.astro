@@ -1,0 +1,75 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import OrbitControls from './OrbitControls.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const c = ui.anim.cloud3d;
+const common = ui.anim.common;
+
+const trials: { x: number; y: number; z: number; kind: 'pass' | 'fail' | 'capped' }[] = [
+  { x: 18, y: 72, z: 10, kind: 'pass' },
+  { x: 24, y: 78, z: 24, kind: 'pass' },
+  { x: 30, y: 66, z: 4, kind: 'pass' },
+  { x: 34, y: 84, z: 32, kind: 'pass' },
+  { x: 40, y: 74, z: 18, kind: 'pass' },
+  { x: 44, y: 88, z: 8, kind: 'pass' },
+  { x: 50, y: 70, z: 28, kind: 'pass' },
+  { x: 54, y: 82, z: 12, kind: 'pass' },
+  { x: 60, y: 76, z: 22, kind: 'pass' },
+  { x: 66, y: 86, z: 6, kind: 'pass' },
+  { x: 28, y: 44, z: 46, kind: 'fail' },
+  { x: 36, y: 38, z: 34, kind: 'fail' },
+  { x: 48, y: 54, z: 52, kind: 'fail' },
+  { x: 58, y: 42, z: 40, kind: 'fail' },
+  { x: 20, y: 64, z: 62, kind: 'fail' },
+  { x: 78, y: 22, z: 50, kind: 'capped' },
+  { x: 86, y: 16, z: 66, kind: 'capped' },
+  { x: 90, y: 28, z: 42, kind: 'capped' },
+];
+
+const axes = [
+  { label: c.axes[0], x: 50, y: 92 },
+  { label: c.axes[1], x: 96, y: 64 },
+  { label: c.axes[2], x: 16, y: 14 },
+];
+---
+
+<AnimFigure
+  kind="cloud3d"
+  id="trial-cloud-3d"
+  title={c.title}
+  caption={c.caption}
+  data-rx="60"
+  data-ry="-22"
+  data-spin="0.14"
+>
+  <div class="orbit-viewport cloud3d-viewport">
+    <div class="orbit-scene" data-orbit-scene>
+      <div class="orbit-floor" aria-hidden="true"></div>
+      <div class="cloud3d-plane">
+        <span class="cloud3d-axis axis-x" aria-hidden="true"></span>
+        <span class="cloud3d-axis axis-y" aria-hidden="true"></span>
+        <span class="cloud3d-axis axis-z" aria-hidden="true"></span>
+        {axes.map((axis) => <span class="cloud3d-axis-label" style={`--x:${axis.x}%;--y:${axis.y}%`}>{axis.label}</span>)}
+        <span class="cloud3d-grid" aria-hidden="true"></span>
+        {
+          trials.map((trial, i) => (
+            <span
+              class:list={['cloud3d-dot', `is-${trial.kind}`]}
+              style={`--x:${trial.x}%;--y:${trial.y}%;--z:${trial.z}px;--i:${i}`}
+            />
+          ))
+        }
+      </div>
+    </div>
+  </div>
+  <OrbitControls />
+  <div class="anim-legend">
+    <span><i class="anim-dot ok"></i>{c.legendPass}</span>
+    <span><i class="anim-dot bad"></i>{c.legendFail}</span>
+    <span><i class="anim-dot warn"></i>{c.legendCapped}</span>
+  </div>
+  <p class="anim-note">{c.insight} · {common.dragHint}</p>
+</AnimFigure>

@@ -5,6 +5,7 @@
  */
 
 import type { ClientStrings } from '../i18n/en';
+import { initAnimations } from './anim';
 
 const PROGRESS_KEY = 'agentic-ai-arch-progress-v1';
 const THEME_KEY = 'agentic-ai-arch-theme';
@@ -170,6 +171,44 @@ function updateProgressUI(): void {
     } else {
       link.href = next.href;
       link.textContent = `${t.continuePrefix}: ${next.title}`;
+    }
+  });
+
+  // Course-map route: light up completed stops, draw the path, and taxi the drone.
+  document.querySelectorAll<HTMLElement>('[data-course-route]').forEach((route) => {
+    const nodes = Array.from(route.querySelectorAll<SVGGElement>('[data-route-node]'));
+    const doneTitles: string[] = [];
+    let lastIndex = -1;
+    nodes.forEach((node, i) => {
+      const isDone = done.has(node.dataset.routeNode || '');
+      node.classList.toggle('is-done', isDone);
+      if (isDone) {
+        lastIndex = i;
+        if (node.dataset.routeTitle) doneTitles.push(node.dataset.routeTitle);
+      }
+    });
+    const currentIndex = nodes.findIndex((node) => !node.classList.contains('is-done'));
+    nodes.forEach((node, i) => node.classList.toggle('is-current', i === currentIndex));
+    const fraction =
+      nodes.length > 1 && lastIndex >= 0 ? lastIndex / (nodes.length - 1) : 0;
+    route.querySelectorAll<SVGPathElement>('[data-route-fill]').forEach((path) => {
+      path.style.strokeDashoffset = String(1 - fraction);
+    });
+    const target = nodes[lastIndex >= 0 ? lastIndex : 0];
+    const drone = route.querySelector<SVGGElement>('[data-route-drone]');
+    if (drone && target) {
+      drone.style.transform = `translate(${target.dataset.routeX || '0'}px, ${target.dataset.routeY || '0'}px)`;
+    }
+    const status = route.querySelector<HTMLElement>('[data-route-status]');
+    if (status) {
+      if (total > 0 && completedCount === total) {
+        status.textContent = route.dataset.routeAll || '';
+      } else if (completedCount === 0) {
+        status.textContent = route.dataset.routeZero || '';
+      } else {
+        const sep = document.documentElement.dir === 'rtl' ? '، ' : ', ';
+        status.textContent = `${route.dataset.routeSome || ''} ${doneTitles.join(sep)}`;
+      }
     }
   });
 }
@@ -600,6 +639,7 @@ function boot(): void {
   initGlossary();
   initProgressPage();
   initProseEnhancements();
+  initAnimations();
   updateProgressUI();
 }
 

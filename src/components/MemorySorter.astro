@@ -1,0 +1,61 @@
+---
+import AnimFigure from './AnimFigure.astro';
+import { getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const ui = getUi(localeFromUrl(Astro.url));
+const s = ui.anim.sorter;
+---
+
+<AnimFigure
+  kind="sorter"
+  id="memory-sorter"
+  title={s.title}
+  caption={s.caption}
+  controls={false}
+  data-pick-label={s.pick}
+  data-wrong-label={s.wrong}
+  data-done-label={s.done}
+>
+  <div class="sort-pool-wrap anim-js-only">
+    <span class="anim-kicker">{s.pool}</span>
+    <div class="sort-pool" data-sort-pool></div>
+    <div class="anim-row sort-actions">
+      <button type="button" class="btn small" data-sort-all>{s.sortAll}</button>
+      <button type="button" class="btn ghost small" data-sort-reset>{s.reset}</button>
+    </div>
+  </div>
+  <p class="anim-note sort-status" data-sort-status role="status" aria-live="polite"></p>
+  <div class="sort-buckets">
+    {
+      s.buckets.map((bucket) => (
+        <div
+          class="sort-bucket"
+          data-bucket-target={bucket.id}
+          role="button"
+          tabindex="0"
+          aria-label={bucket.label}
+        >
+          <span class="anim-kicker">{bucket.note}</span>
+          <strong class="sort-bucket-label">{bucket.label}</strong>
+          <div class="sort-bucket-list" data-bucket-list={bucket.id}>
+            {s.items
+              .filter((item) => item.bucket === bucket.id)
+              .map((item) => (
+                <button
+                  type="button"
+                  class="sort-item is-placed"
+                  data-sort-item
+                  data-bucket={bucket.id}
+                  aria-pressed="false"
+                  disabled
+                >
+                  {item.label}
+                </button>
+              ))}
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</AnimFigure>
