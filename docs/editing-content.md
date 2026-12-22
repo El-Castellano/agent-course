@@ -228,6 +228,14 @@ Renders one of four built-in loop diagrams:
 
 The chapter 1 figure showing how an agent file, runtime context, model, and tool runtime relate. Takes no props and is currently AeroInspect-specific; its labels come from `assembly.*` in the locale dictionary.
 
+### Animation figures
+
+The chapters also embed 2D/3D animation figures (`<AeroInspectScene />`, `<ConfigPipeline />`, `<ContextStack3D />`, `<Workbench />`, `<AgentGraph3D />`, `<RolloutDemo />`, `<EvalHarness />`, `<DigitalTwin3D />`, …). They take **no human-visible props** — all labels come from `ui.anim.*` in the active locale dictionary (`src/i18n/en.ts`, `fa.ts`) — so write them identically in English and Farsi MDX, just as `<ContextAssembly />` or `<LoopDiagram pattern="…" />`. The shared shell is `AnimFigure.astro` (with `OrbitControls.astro` for 3D orbit figures), the behaviour lives in `src/scripts/anim.ts`, and the styles in `src/styles/animations.css`.
+
+- Progressive enhancement: the server-rendered markup shows the final state; JavaScript adds `.anim-ready` (controls appear) and `.anim-run` (keyframes replay). `prefers-reduced-motion: reduce` and `.anim-static` keep the static final state.
+- Do not add translated text props or author-supplied labels; add new strings to `anim` in both dictionaries instead (Farsi keeps canonical technical terms in English).
+- Only insert the components that exist in `ChapterView.astro` and `ALLOWED_COMPONENTS` in `scripts/check-content.mjs`; the same set of figures must appear in both locales (the parity check compares component usage).
+
 ### Callout labels and other component chrome
 
 `<KeyIdea>`, `<Note>`, `<Analogy>`, and `<Pitfall>` render the labels from `calloutKey` / `calloutNote` / `calloutAnalogy` / `calloutPitfall` in the active dictionary. Likewise `<Diagnose>` uses `diagnoseLabel`, `diagnoseCorrect`, `diagnoseWrong`; `<PracticePad>` uses `practicePlaceholder` and `client.clear`; `<Checklist>` uses `selfCheck` and `checklistNote`; `<CompareToggle>` uses `compareDefaultLabel` only when no `ariaLabel` is passed. Author-supplied props in MDX override those defaults.
@@ -326,6 +334,7 @@ Farsi lives alongside English, file-for-file: `src/content/chapters/fa/<num>-<sl
 - same chapters with the same `num`, `slug`, and `minutes` (so the total stays 240 per locale)
 - same number of quiz questions, same quiz ids; a warning if option counts or answer indices differ from English
 - identical PracticePad and Checklist storage ids (so a learner switching languages keeps drafts and ticks)
+- identical MDX component usage per chapter (same animation figures and interactive blocks in the same chapters; `<Term>` links are compared separately via the glossary)
 - identical glossary ids and `related` graphs in `fa.json` and `en.json`
 
 `node scripts/check-content.mjs en` or `… fa` checks a single locale (and skips parity). Remember that content timestamps/provenance fields are not stored in frontmatter; record author and review notes in Git history or a separate ledger if you need an audit trail.
