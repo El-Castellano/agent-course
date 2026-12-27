@@ -11,8 +11,9 @@
     "check": "astro check",
     "test:content": "node scripts/check-content.mjs",
     "test:content:fa": "node scripts/check-content.mjs fa",
+    "test:lab": "node scripts/test-lab.mjs",
     "smoke": "node scripts/check-dist.mjs",
-    "verify": "npm run test:content && npm run build && npm run smoke"
+    "verify": "npm run test:content && npm run test:lab && npm run build && npm run smoke"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.0",

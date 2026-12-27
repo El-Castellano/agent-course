@@ -26,7 +26,7 @@ quiz:
       - "It always uses more tokens than an interleaved loop"
       - "It cannot call any tools at all"
       - "It guarantees deterministic output"
-      - "The plan goes stale and the agent keeps executing it without a replan trigger"
+      - "The plan goes stale and the agent keeps executing it"
     answer: 3
     explain: "Plan-then-execute is efficient because it commits up front. That same commitment is the weakness: without checkpoints and explicit replanning triggers, it can keep following a plan built from outdated assumptions."
   - id: q3
