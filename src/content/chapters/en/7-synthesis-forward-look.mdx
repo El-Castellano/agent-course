@@ -15,7 +15,7 @@ quiz:
     prompt: "A team's design document says: 'The system prompt forbids the agent from moving the camera beyond the approved inspection volume.' What should a reviewer ask for next?"
     options:
       - "A longer system prompt that repeats the constraint with more emphasis"
-      - "Evidence that the motion runtime enforces the geofence and rejects out-of-volume commands, independent of what the model chooses"
+      - "Evidence that the motion runtime enforces the geofence independently of what the model chooses"
       - "A second model that reviews camera moves before they execute"
       - "A note in the glossary defining 'approved inspection volume'"
     answer: 1
@@ -25,7 +25,7 @@ quiz:
     options:
       - "The task description uses the word 'complex'"
       - "The agent's model is older than six months"
-      - "Distinct roles need different toolsets, least-privilege permissions, separate context, and independent verification"
+      - "Distinct roles need different toolsets, permissions, context, and independent verification"
       - "The team would like to demonstrate a multi-agent architecture at a conference"
     answer: 2
     explain: "Multi-agent structure is organisational overhead. It earns its place when it solves a named limitation such as context isolation, least privilege, parallelism, or independent verification. Complexity alone, model age, or presentation value are not reasons."
@@ -35,7 +35,7 @@ quiz:
     options:
       - "A single long-lived model call that keeps everything in context until approval arrives"
       - "A stateless single-shot agent that starts from scratch if a step fails"
-      - "Persisted task state with checkpoints, idempotent side-effecting tools, bounded loops, and traceable approvals"
+      - "Persisted task state with checkpoints, idempotent tools, bounded loops, traceable approvals"
       - "An unbounded peer debate among solver agents to reach consensus"
     answer: 2
     explain: "Long-running work fails in the gaps: crashes, timeouts, retries, and delayed people. Persisted state, idempotent tools, budgets, and an auditable approval path are what let the system resume safely instead of duplicating side effects or losing progress."

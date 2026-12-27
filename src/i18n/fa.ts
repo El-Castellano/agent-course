@@ -756,7 +756,7 @@ export const fa: UiStrings = {
       steps: [
         { label: 'رسیدن work order', artifact: 'task state ساخته شد · config hash ثبت شد' },
         { label: 'اعتبارسنجی مسیر در loop بیرونی', artifact: 'plan: P1–P8 · بودجهٔ ۲۴ گام' },
-        { label: 'loop درونی interleaved', artifact: 'move_camera P4 رد شد ← retry ← image_id · score' },
+        { label: 'loop درونی interleaved', artifact: 'move_camera P4 رد شد → دیدگاه جایگزین (اگر در plan فهرست شده) یا not_inspected + escalate' },
         { label: 'نوشتن state + findingها', artifact: 'inspection_state.json · findingهای #1–#4' },
         { label: 'validator + critique کران‌دار', artifact: 'پوشش ۸/۸ · schema معتبر · سقف بازبینی ۲' },
         { label: 'دروازهٔ انسانی در صورت تردید', artifact: 'تأیید با evidence بازبینی ثبت شد' },

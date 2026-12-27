@@ -26,7 +26,7 @@ quiz:
     options:
       - "درست است — یک constraint که به‌روشنی بیان شده هرگز نقض نمی‌شود"
       - "constraint را در هر system message تکرار کنید تا تأکید کار کند"
-      - "instruction را نگه دارید، اما geofence را در tool runtimeی که گیمبال دوربین را فرمان می‌دهد نیز enforce کنید"
+      - "instruction را نگه دارید، geofence را در tool runtime enforce کنید"
       - "الزام geofence را حذف کنید و گزارش‌ها را بعداً بررسی کنید"
     answer: 2
     explain: "instructionهای Markdown انتخاب‌های model را شکل می‌دهند، اما رفتار را تضمین نمی‌کنند. safety limitها به کد deterministic در مرز tool یا runtime تعلق دارند و instructionها یک لایهٔ دوم کمکی هستند."
@@ -55,7 +55,7 @@ quiz:
 
 1. یک work order و نقاط بازرسی موردنیاز را بخواند.
 2. یک گیمبال دوربین را به هر نقطه ببرد و تصویری ثبت کند.
-3. هر تصویر را از نظر defect evaluate کند و confidence و شواهد را ثبت کند.
+3. هر تصویر را از نظر defect ارزیابی کند و confidence و شواهد را ثبت کند.
 4. یک گزارش بازرسی قابل trace تولید کند و موقعیت‌های نامطمئن یا ناایمن را escalation دهد.
 
 AeroInspect صرفاً بازرسی بصری مبتنی بر عکس است: فقط همان چیزی را ارزیابی می‌کند که در تصویر قابل‌مشاهده است. نمی‌تواند نقص‌های زیرسطحی (مانند delamination) در بال کامپوزیتی را رد کند و جایگزین <Term id="ndt">NDT</Term> (بررسی Nabod-sazi، غیرتخریبی؛ مانند ultrasound یا thermography) نیست.

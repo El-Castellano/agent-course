@@ -15,7 +15,7 @@ quiz:
     prompt: "agent یک تیم در ۹ مورد از ۱۰ task نمایشی دست‌چین‌شده موفق می‌شود و آن‌ها آن را منتشر می‌کنند. کدام گزاره ارزش شاهد بودن آن demo را بهتر توصیف می‌کند؟"
     options:
       - "شاهد قوی است، زیرا ده task نمونه‌ای از نظر آماری استوار است"
-      - "نشان می‌دهد agent روی caseهای آسان و شناخته‌شده کار می‌کند، اما دربارهٔ edge caseها، رعایت constraintها، cost یا regressionها چیز زیادی نمی‌گوید"
+      - "نشان می‌دهد agent روی caseهای آسان کار می‌کند اما edgeها، constraintها، cost و regressionها کمتر"
       - "ثابت می‌کند که agent configuration file درست است"
       - "بی‌ربط است — demoها هرگز نمی‌توانند چیز مفیدی به شما بگویند"
     answer: 1
@@ -25,7 +25,7 @@ quiz:
     options:
       - "بی‌درنگ دمای model را بالا ببرید و دوباره تلاش کنید"
       - "کل agent configuration file را از صفر بازنویسی کنید"
-      - "خرابی را از روی trace آن بازتولید کنید، تشخیص دهید کدام لایه شکست خورده، همان لایه را اصلاح کنید و case را به regression set بیفزایید"
+      - "خرابی را از trace بازتولید کنید، لایه شکست‌خورده را پیدا کنید، اصلاح کنید و به regression set بیفزایید"
       - "case شکست‌خورده را به‌صورت پاراگرافی تازه به prompt اضافه کنید"
     answer: 2
     explain: "trace، یک روایت شفاهی را به caseی بازتولیدپذیر تبدیل می‌کند. دسته‌بندی خرابی بر پایهٔ لایه از وصله زدن به مؤلفهٔ اشتباه جلوگیری می‌کند و افزودن case به regression set مانع از آن می‌شود که اصلاح، بعدها بی‌صدا چیزی را بشکند."
@@ -34,7 +34,7 @@ quiz:
     prompt: "پس از تغییری در configuration، task success rate مربوط به AeroInspect از ۸۲٪ به ۹۱٪ می‌رسد، اما reviewerها متوجه گزارش‌های بیشتری با image referenceهای جاافتاده و یک case می‌شوند که agent رد شدن geofence را دوباره retry کرده است. محتمل‌ترین evaluation gap چیست؟"
     options:
       - "golden set بیش از حد caseهای آسان دارد و caseهای دشوار به‌اندازهٔ کافی ندارد"
-      - "evaluation تکمیل task را می‌سنجد اما constraint compliance و traceability را نمی‌سنجد، پس میان‌برهای ناایمن یا بدون trace موفق به نظر می‌رسند"
+      - "evaluation تکمیل task را می‌سنجد اما constraint compliance و traceability را نمی‌سنجد، میان‌برهای ناایمن موفق به نظر می‌رسند"
       - "metric task success rate باید کاملاً حذف شود"
       - "agent به context window بزرگ‌تری نیاز دارد"
     answer: 1

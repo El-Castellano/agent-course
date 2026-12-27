@@ -16,24 +16,24 @@ quiz:
     options:
       - "Reactive loop with coverage state read from external memory"
       - "Plan-then-execute with replanning only on explicit triggers"
-      - "Interleaved reasoning and tool use, with step and cost budgets"
-      - "A single reflection pass over an initial guess"
+      - "Interleaved reasoning and tool use with step and cost budgets"
+      - "A single reflection pass over an initial guess (no replanning)"
     answer: 2
     explain: "Interleaved reasoning lets the agent re-decide after every real observation, which is essential when tool results change the next best step. External state helps a reactive loop remember what it covered, but it still does not look ahead; a plan without triggers goes stale when conditions change."
   - id: q2
     prompt: "What is the main reliability risk of a plan-then-execute loop in a changing environment?"
     options:
       - "It always uses more tokens than an interleaved loop"
-      - "It cannot call tools at all"
+      - "It cannot call any tools at all"
       - "It guarantees deterministic output"
-      - "The plan becomes stale when conditions change, and the agent keeps executing it unless a replan trigger fires"
+      - "The plan goes stale and the agent keeps executing it without a replan trigger"
     answer: 3
     explain: "Plan-then-execute is efficient because it commits up front. That same commitment is the weakness: without checkpoints and explicit replanning triggers, it can keep following a plan built from outdated assumptions."
   - id: q3
     label: "Applied scenario"
     prompt: "An inspection agent drafts a report and then asks a second model call to critique it against a coverage rubric before revising. It repeats this up to three times and stops early if a validator accepts the report. What pattern is this, and what makes it well-bounded?"
     options:
-      - "A reflection loop with a hard iteration cap and an external acceptance check"
+      - "A reflection loop with an iteration cap and an acceptance check"
       - "A pure reactive loop with no stopping rule"
       - "A multi-agent peer swarm with unbounded debate"
       - "A plan-then-execute loop that never replans"

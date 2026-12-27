@@ -16,8 +16,8 @@ quiz:
     options:
       - "reactive loop با coverage state که از external memory خوانده می‌شود"
       - "plan-then-execute با replan فقط روی triggerهای صریح"
-      - "interleaved reasoning و استفاده از tool، همراه با step و cost budget"
-      - "یک گذر reflection واحد روی حدس اولیه"
+      - "interleaved reasoning و استفاده از tool با step و cost budget"
+      - "یک گذر reflection واحد روی حدس اولیه (بدون replan)"
     answer: 2
     explain: "interleaved reasoning به agent اجازه می‌دهد پس از هر observation واقعی دوباره تصمیم بگیرد؛ این ویژگی وقتی نتیجه‌های tool گام بعدی بهینه را تغییر می‌دهند ضروری است. external state به reactive loop کمک می‌کند coverage را به یاد بیاورد، اما reactive loop برنامه‌ریزی قبل از اقدام ندارد؛ planی که trigger ندارد وقتی شرایط تغییر می‌کنند، کهنه می‌شود."
   - id: q2
@@ -26,14 +26,14 @@ quiz:
       - "همیشه بیشتر از یک loop interleaved توکن مصرف می‌کند"
       - "اصلاً نمی‌تواند tool را call کند"
       - "خروجی deterministic را تضمین می‌کند"
-      - "plan با شرایط کهنه شده ادامه می‌دهد و agent آن را اجرا می‌کند مگر آنکه یک replan trigger فعال شود"
+      - "plan با شرایط کهنه شده ادامه می‌دهد و agent اجرا می‌کند مگر replan trigger فعال شود"
     answer: 3
     explain: "plan-then-execute کارآمد است چون از ابتدا تعهد می‌کند. همین تعهد نقطهٔ ضعف آن است: بدون checkpointها و replan triggerهای صریح، ممکن است به پیروی از planی ادامه دهد که بر فرض‌های کهنه بنا شده است."
   - id: q3
     label: "سناریوی کاربردی"
     prompt: "یک agent بازرسی گزارشی را پیش‌نویس می‌کند و سپس از یک model call دوم می‌خواهد آن را در برابر یک coverage rubric نقد کند و بعد اصلاح کند. این کار را تا سه بار تکرار می‌کند و اگر یک validator گزارش را بپذیرد زودتر متوقف می‌شود. این چه patternی است و چه چیزی آن را به‌خوبی کرانمند می‌کند؟"
     options:
-      - "یک reflection loop با hard cap تکرار و یک بررسی پذیرش بیرونی"
+      - "یک reflection loop با hard cap تکرار و بررسی پذیرش بیرونی"
       - "یک reactive loop محض بدون stopping rule"
       - "یک peer swarm چند-agent با debate بی‌کران"
       - "یک plan-then-execute loop که هرگز replan نمی‌کند"
@@ -179,11 +179,11 @@ interleaved reasoning پیش‌فرض درست است وقتی action بعدی �
 
 <Note>
 
-قابل‌اعتمادترین criticها **grounded** هستند: یک JSON schema validator، یک coverage checker، یک unit test suite، یک image quality metric، یا یک reviewer دوم که requirement اصلی را پیش چشم دارد. self-critique بی‌پشتوانه هنوز می‌تواند برای structure و وضوح سودمند باشد، اما آن را با verification اشتباه نگیرید. برای اینکه criteria را صریح کنید <Term id="rubric">rubric</Term> را ببینید.
+قابل‌اعتمادترین criticها **grounded** هستند: یک JSON schema validator، یک coverage checker، یک unit test suite، یک metrik کیفیت تصویر، یا یک reviewer دوم که requirement اصلی را پیش چشم دارد. self-critique بی‌پشتوانه هنوز می‌تواند برای structure و وضوح سودمند باشد، اما آن را با verification اشتباه نگیرید. برای اینکه criteria را صریح کنید <Term id="rubric">rubric</Term> را ببینید.
 
 </Note>
 
-AeroInspect در نزدیکی پایان بازرسی از reflection استفاده می‌کند: report را draft کن، یک deterministic coverage و schema check اجرا کن، narrative را برای claimهای بی‌پشتوانه نقد کن، یک یا دو بار revise کن، سپس روی hard cap متوقف شو و اگر report هنوز validation را رد کرد، escalate کن.
+AeroInspect در نزدیکی پایان بازرسی از reflection استفاده می‌کند: گزارش را draft کن، یک deterministic coverage و schema check اجرا کن، narrative را برای claimهای بی‌پشتوانه نقد کن، یک یا دو بار revise کن، سپس روی hard cap متوقف شو و اگر report هنوز validation را رد کرد، escalate کن.
 
 <LoopRace />
 
@@ -217,7 +217,7 @@ AeroInspect در نزدیکی پایان بازرسی از reflection استفا
 | Reactive | کم | کم | برای واکنش‌های محلی ساده خوب؛ برای coverage کلی ضعیف | کم | single-step triage، triggerهای پایدار، inner loop زیر یک workflow | multi-step taskها با dependency یا global constraint |
 | Plan-then-execute | از ابتدا متوسط، به‌ازای هر step کم | کم تا متوسط | برای workflowهای قابل پیش‌بینی بالا؛ در برابر تغییر شکننده | متوسط | procedureهای شناخته‌شده، planهای تأییدشده توسط انسان، batch jobها | environment نوسان‌دار است یا feasibility plan نامطمئن است |
 | Interleaved reasoning + tools | متوسط تا زیاد | متوسط تا زیاد | با boundها و observationهای خوب بالا؛ بدون آن‌ها مستعد loop زدن | متوسط | کار toolمحور بازپایان، debugging، بازرسی، راه‌اندازی simulation | مسیرهای سختِ کم‌latency یا budgetهای بسیار تنگ بدون راهنمایی |
-| Reflection / critique | به‌ازای هر revision زیاد | زیاد | وقتی criticها grounded باشند بالا؛ به‌عنوان self-praise ضعیف | متوسط | draft کردن report، انطباق با schema/checklist، polishing خروجی | taskهای ذهنی بدون criteria قابل بررسی؛ loop capهای بازپایان |
+| Reflection / critique | به‌ازای هر revision زیاد | زیاد | وقتی criticها grounded باشند بالا؛ به‌عنوان self-praise ضعیف | متوسط | draft کردن گزارش، انطباق با schema/checklist، polishing خروجی | taskهای ذهنی بدون criteria قابل بررسی؛ loop capهای بازپایان |
 | Human-in-the-loop | زمان انتظار انسان را اضافه می‌کند | توجه انسان گران است | برای ریسک‌های gated بسیار بالا؛ rubber-stamping آن را تضعیف می‌کند | متوسط تا زیاد | نوشته‌های برگشت‌ناپذیر، stepهای safety-critical، escalation | actionهای پرحجم و کم‌ریسک که gateها در آن‌ها به نویز تبدیل می‌شوند |
 
 ## انتخاب یک طرح
@@ -241,7 +241,7 @@ loopهای production معمولاً **لایه‌ای** هستند، نه تک�
 
 - **plan-then-execute بیرونی:** مسیری روی نقطه‌های الزامی بسازید و validate کنید؛ اگر نقطه‌ای دست‌نیافتنی شد یا شواهد جدید اولویت را تغییر داد، replan کنید.
 - **interleaved loop درونی:** برای هر نقطه، حرکت کن، تصویر بگیر، نتیجه را بازرسی کن و تصمیم بگیر با exposure تنظیم‌شده دوباره تلاش کنی یا نتیجه را ثبت کنی.
-- **reflection کرانمند:** بررسی‌های schema و coverage را روی report اجرا کنید، claimهای بی‌پشتوانه را نقد کنید و حداکثر دو بار revise کنید.
+- **reflection کرانمند:** بررسی‌های schema و coverage را روی گزارش اجرا کنید، claimهای بی‌پشتوانه را نقد کنید و حداکثر دو بار revise کنید.
 - **gate انسانی:** findingهای نامطمئن یا coverage ناقص را escalate کنید؛ هرگز بدون تأیید در maintenance recordهای منتشرشده ننویسید.
 
 <RouteInspection />

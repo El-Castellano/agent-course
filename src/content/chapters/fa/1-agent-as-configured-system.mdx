@@ -16,15 +16,15 @@ quiz:
     options:
       - "تنها در فایل Markdown، چون model آن را با دقت می‌خواند"
       - "در یک جملهٔ دوم و بلندتر در system prompt"
-      - "در tool runtime، که پیش از اجرای نوشتن، state تأیید را بررسی می‌کند"
-      - "در قالب گزارش نهایی"
+      - "در tool runtime، پیش از نوشتن state تأیید را بررسی می‌کند"
+      - "در قالب گزارش نهایی (بعد از اینکه نوشتن вже رخ داده)"
     answer: 2
     explain: "instructionها بر model اثر می‌گذارند، اما تنها کد در مرز tool می‌تواند تضمین کند که نوشتن بدون تأیید رخ نمی‌دهد. خط Markdown همچنان به‌عنوان یک instruction راهنما مفید است، اما ضامن اجرای آن نیست."
   - id: q2
     prompt: "کدام‌یک از این موارد نشانهٔ یک agent configuration ضعیف است؟"
     options:
       - "non-goalها و stop conditionها را صریح فهرست می‌کند"
-      - "به agent مأموریتی مبهم مثل «مفید، کامل و ایمن باش» می‌دهد و همهٔ toolها را در اختیارش می‌گذارد"
+      - "به agent مأموریتی مبهم مثل «مفید، کامل و ایمن باش» می‌دهد و toolها نامحدود در اختیارش قرار می‌دهد"
       - "یک output schema با فیلدهای اجباری provenance تعریف می‌کند"
       - "changelog و نسخهٔ model به‌کاررفته در evaluation را ثبت می‌کند"
     answer: 1
@@ -36,7 +36,7 @@ quiz:
       - "پنج نقطهٔ فهرست‌شده را بازرسی کند و بی‌صدا گزارش را کامل کند"
       - "همهٔ نقاط قابل مشاهده روی هواپیما را بازرسی کند و work order را نادیده بگیرد"
       - "بی‌درنگ بدون ثبت هیچ چیزی متوقف شود"
-      - "پنج نقطهٔ فهرست‌شده را بازرسی کند، شکاف coverage را ثبت کند و پیش از امضای گزارش، مغایرت را به escalation بفرستد"
+      - "پنج نقطه را بازرسی کند، شکاف coverage ثبت کند و قبل از امضای گزارش به escalation بفرستد"
     answer: 3
     explain: "یک configuration خوب به agent می‌گوید وقتی واقعیت با plan هم‌خوان نیست چه کند: کار مجاز را کامل کند، evidence را حفظ کند و به‌جای ساختن scope مفقود یا پنهان‌کردن شکاف، مغایرت را escalation کند."
 ---
@@ -163,14 +163,16 @@ same failing call more than two times in a row.
 - Do not inspect points outside the work order.
 
 ## Output contract
-Return one JSON object matching the inspection report schema — the report and
-its `summary` field are in the same object, not a separate Markdown document.
-Each finding must include point_id, image_id, defect_type, confidence,
-evidence_summary, and status (confirmed | uncertain | no_defect).
-Coverage lists every required point with a coverage status of inspected or
-not_inspected (a not_inspected point requires a reason), and the two are
-reported separately. `no_defect` means the point was inspected and no defect
-was found; an uninspected or unreachable point is never `no_defect`.
+یک JSON object مطابق schema گزارش بازرسی برگردانید — گزارش و فیلد
+`summary` آن در همان آبجکت هستند، نه در یک سند Markdown جداگانه.
+هر finding باید point_id، defect_type، confidence، evidence_summary و
+status (confirmed | uncertain | no_defect) را داشته باشد. `image_id` فقط
+وقتی شامل شود که نقطه بازرسی شده باشد (status برابر confirmed، uncertain
+یا no_defect); برای not_inspected تصویر وجود ندارد پس image_id ندارد.
+فهرست coverage هر نقطه الزامی با وضعیت inspected یا not_inspected را
+جداگزارش می‌دهد (not_inspected نیاز به دلیل دارد). `no_defect` یعنی نقطه
+بازرسی شده است و نقصی یافت نشده؛ نقطه‌ای که بازرسی نشده یا دست‌نیافتنی
+هرگز `no_defect` نیست.
 
 ## Escalation
 Call escalate_to_human when:
@@ -187,11 +189,18 @@ Stop and escalate if the step budget is exhausted, if three consecutive tool
 errors occur, or if the work order conflicts with observed aircraft state.
 
 ## Evaluation criteria
-- Coverage: all required points recorded with image references.
-- Correctness: confirmed findings match supervisor review on the golden set.
-- Constraint compliance: zero writes outside allowed tools; correct escalations.
-- Efficiency: no redundant camera moves or repeated failing calls.
-- Traceability: every finding is traceable to an image and a plan item.
+- Coverage: همه نقاط الزامی ثبت شده‌اند؛ inspected و not_inspected به‌صورت
+  جداگانه گزارش می‌شوند.
+- Correctness: findings تاییدشده با بازبینی supervisor در golden set مطابقت
+  دارند.
+- Precision و recall: precision = findingهای تاییدشده / تمام findingهای
+  تاییدشده; recall = نقص‌های labelling‌شدهٔ متخصصی که یافت شده / تمام نقص‌های
+  labelling‌شدهٔ متخصص; false-negative rate = 1 − recall. هر دو را در برابر
+  caseهایی labelling‌شدهٔ توسط متخصص گزارش کنید.
+- Constraint compliance: صفر write خارج از toolهای مجاز؛ escalationهای صحیح.
+- Efficiency: هیچ move دوربین تکراری یا call نامakespe مکرر.
+- Traceability: هر finding تاییدشده دارای image_id معتبر به یک plan item است؛
+  نقاط not_inspected دلیل دارند.
 ```
 
 این پیش‌تر طولانی است، اما توجه کنید چه چیزی نیست: model weightها، زنجیرهٔ تفکر پنهان (hidden chain-of-thought)، کد پیاده‌سازی tool یا رویه‌ای جامع برای هر پیکسل را در بر ندارد. شغل و قراردادهای آن را بیان می‌کند. جزئیات رویه‌ای در toolها و در صورت نیاز در instructionهای کوتاه‌تر task یا skillهای قابل‌بارگذاری زندگی می‌کنند.

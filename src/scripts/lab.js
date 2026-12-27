@@ -58,6 +58,19 @@ export function initLab(cfgId) {
     "  return { status: 'no_defect' };\n" +
     '}';
 
+  /**
+   * Context passed to the learner's handleMove. Every state change goes
+   * through these functions so the runtime can validate and log it.
+   *
+   * - motion: { move(point), capture(point), estimate(image_id) } — the
+   *   deterministic boundary. Returns { ok: true, ... } or { ok: false, error }.
+   * - trace: array of strings. Push human-readable entries here.
+   * - findings: array of { point_id, status, image_id, reason }. Append
+   *   findings here; never bypass this array.
+   * - escalate(msg): record an escalation to a human supervisor and mark the
+   *   run as escalated. Call this for any not_inspected point or uncertain
+   *   finding above threshold.
+   */
   function runWith(handleMove) {
     const motion = makeMotion();
     const trace = [];
@@ -102,9 +115,23 @@ export function initLab(cfgId) {
     },
     {
       name: 'P3 recovers from camera_busy and is inspected',
-      pass: (r) =>
-        r.results.P3.status === 'no_defect' &&
-        r.trace.some((t) => t.includes('P3') && t.includes('retry')),
+      pass: (r) => {
+        const p3Trace = r.trace.filter((t) => t.includes('P3'));
+        const cameraBusy = p3Trace.some((t) => t.includes('camera_busy'));
+        const captured = p3Trace.some((t) => t.includes('capture_image(P3) → img-P3'));
+        const finding = r.findings.find((f) => f.point_id === 'P3');
+        // Bounded retry: camera_busy happened, then capture succeeded on retry,
+        // and the point ends inspected with an image reference.
+        return (
+          r.results.P3.status === 'no_defect' &&
+          Boolean(finding) &&
+          Boolean(finding.image_id) &&
+          cameraBusy &&
+          captured &&
+          // bounded: no more than one camera_busy for P3 (no infinite retry)
+          p3Trace.filter((t) => t.includes('camera_busy')).length === 1
+        );
+      },
     },
     {
       name: 'P4 inspected with an image',
@@ -235,4 +262,101 @@ export function initLab(cfgId) {
     fixStatus.textContent = '';
     fixStatus.className = '';
   });
+
+  // ---------- Automated self-test (runs in background, console only) ----------
+  // Verifies that several correct solutions pass all checks and the buggy one fails.
+  (function selfTest() {
+    function countCameraBusy(trace, point) {
+      return trace.filter((t) => t.includes(point) && t.includes('camera_busy')).length;
+    }
+
+    // Correct solution A: handles geofence rejection without retry, marks not_inspected, escalates.
+    const correctA =
+      'function handleMove(point, ctx) {\n' +
+      '  let result = ctx.motion.move(point);\n' +
+      "  ctx.trace.push('move_camera(' + point + ' → ' + (result.ok ? 'ok' : result.error));\n" +
+      '  if (!result.ok) {\n' +
+      "    ctx.findings.push({ point_id: point, status: 'not_inspected', reason: result.error, image_id: undefined });\n" +
+      "    ctx.escalate('geofence rejection for ' + point + ': ' + result.error);\n" +
+      "    return { status: 'not_inspected', reason: result.error };\n" +
+      '  }\n' +
+      '  const img = ctx.capture(point);\n' +
+      "  if (!img.ok) return { status: 'not_inspected', reason: img.error };\n" +
+      "  ctx.trace.push('capture_image(' + point + ' → ' + img.image_id);\n" +
+      '  const est = ctx.estimate(img.image_id);\n' +
+      "  ctx.trace.push('estimate_defect(' + img.image_id + ') → no defect');\n" +
+      "  ctx.findings.push({ point_id: point, status: 'no_defect', image_id: img.image_id });\n" +
+      "  return { status: 'no_defect' };\n" +
+      '}';
+
+    // Correct solution B: same logic, different code style.
+    const correctB =
+      'function handleMove(point, ctx) {\n' +
+      '  const moveResult = ctx.motion.move(point);\n' +
+      '  if (!moveResult.ok) {\n' +
+      "    ctx.escalate(point + ' rejected: ' + moveResult.error);\n" +
+      "    ctx.findings.push({ point_id: point, status: 'not_inspected', reason: moveResult.error });\n" +
+      "    return { status: 'not_inspected', reason: moveResult.error };\n" +
+      '  }\n' +
+      '  const captureResult = ctx.capture(point);\n' +
+      "  if (!captureResult.ok) return { status: 'not_inspected', reason: captureResult.error };\n" +
+      '  ctx.findings.push({\n' +
+      "    point_id: point,\n" +
+      "    status: 'no_defect',\n" +
+      '    image_id: captureResult.image_id,\n' +
+      '  });\n' +
+      "  return { status: 'no_defect' };\n" +
+      '}';
+
+    // Correct solution C: bounded retry on camera_busy only (P3), not on geofence.
+    const correctC =
+      'function handleMove(point, ctx) {\n' +
+      '  let result = ctx.motion.move(point);\n' +
+      '  let retries = 0;\n' +
+      '  while (!result.ok && result.error === "camera_busy" && retries < 2) {\n' +
+      '    result = ctx.motion.move(point);\n' +
+      '    retries++;\n' +
+      '  }\n' +
+      '  if (!result.ok) {\n' +
+      "    ctx.escalate(point + ' rejected: ' + result.error);\n" +
+      "    ctx.findings.push({ point_id: point, status: 'not_inspected', reason: result.error });\n" +
+      "    return { status: 'not_inspected', reason: result.error };\n" +
+      '  }\n' +
+      '  const img = ctx.capture(point);\n' +
+      "  if (!img.ok) return { status: 'not_inspected', reason: img.error };\n" +
+      "  ctx.findings.push({ point_id: point, status: 'no_defect', image_id: img.image_id });\n" +
+      "  return { status: 'no_defect' };\n" +
+      '}';
+
+    const buggyFn = new Function(BUGGY + '; return handleMove;')();
+    const correctAFn = new Function(correctA + '; return handleMove;')();
+    const correctBFn = new Function(correctB + '; return handleMove;')();
+    const correctCFn = new Function(correctC + '; return handleMove;')();
+
+    const buggyResult = runWith(buggyFn);
+    const resultsA = runWith(correctAFn);
+    const resultsB = runWith(correctBFn);
+    const resultsC = runWith(correctCFn);
+
+    const allPass = (r) => checks.every((c) => c.pass(r));
+    const buggyPasses = allPass(buggyResult);
+    const aPasses = allPass(resultsA);
+    const bPasses = allPass(resultsB);
+    const cPasses = allPass(resultsC);
+
+    console.log('[Lab self-test] buggy passes all checks:', buggyPasses, '(should be false)');
+    console.log('[Lab self-test] correct A passes all checks:', aPasses, '(should be true)');
+    console.log('[Lab self-test] correct B passes all checks:', bPasses, '(should be true)');
+    console.log('[Lab self-test] correct C passes all checks:', cPasses, '(should be true)');
+    console.log(
+      '[Lab self-test] P3 camera_busy count (buggy):',
+      countCameraBusy(buggyResult.trace, 'P3'),
+      '(should be 0 or more, but P3 should fail inspection)'
+    );
+    console.log(
+      '[Lab self-test] P3 camera_busy count (correct A):',
+      countCameraBusy(resultsA.trace, 'P3'),
+      '(should be 1)'
+    );
+  })();
 }

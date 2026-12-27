@@ -14,9 +14,9 @@ quiz:
   - id: q1
     prompt: "A single agent with ten tools is producing confused tool choices and accidental writes. Which multi-agent change most directly addresses the root cause?"
     options:
-      - "Give the single agent a longer system prompt describing every tool in more detail"
+      - "Give the single agent a longer system prompt describing every tool"
       - "Replace the agent with an open-ended peer debate among five copies"
-      - "Split into an orchestrator plus specialists with narrower toolsets and least-privilege permissions"
+      - "Split into an orchestrator plus specialists with narrower toolsets"
       - "Raise the step budget so the agent has more chances to recover"
     answer: 2
     explain: "The problem is tool and responsibility overload. Specialists with narrow scopes and permissions isolate context and reduce accidental tool use; the orchestrator coordinates the goal and aggregates structured results."
@@ -25,7 +25,7 @@ quiz:
     prompt: "Two review agents exchange critiques of a simulation report for twelve rounds without converging. What design element is most clearly missing?"
     options:
       - "A larger shared chat transcript between the agents"
-      - "A decision authority, acceptance criteria, and an iteration cap"
+      - "A decision authority with acceptance criteria and an iteration cap"
       - "A third peer agent to break the tie"
       - "A longer context window for both agents"
     answer: 1

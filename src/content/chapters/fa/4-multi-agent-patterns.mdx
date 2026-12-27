@@ -16,7 +16,7 @@ quiz:
     options:
       - "دادن یک system prompt طولانی‌تر به agent تک که هر tool را با جزئیات بیشتری توصیف می‌کند"
       - "جایگزینی agent با یک peer debate بازپایان میان پنج نسخه"
-      - "تقسیم به یک orchestrator به‌همراه specialistهایی با toolsetهای باریک‌تر و permissionهای least privilege"
+      - "تقسیم به یک orchestrator به‌همراه specialistهای با toolsetهای باریک‌تر"
       - "بالا بردن step budget تا agent شانس‌های بیشتری برای recovery داشته باشد"
     answer: 2
     explain: "مشکل اضافه‌بار tool و مسئولیت است. specialistها با scopeها و permissionهای باریک، context را جدا نگه می‌دارند و استفادهٔ تصادفی از tool را کاهش می‌دهند؛ orchestrator هدف را مدیریت می‌کند و نتیجه‌های structured را تجمیع می‌کند."
@@ -25,7 +25,7 @@ quiz:
     prompt: "دو agent reviewer دوازده دور critiqueهای یکدیگر را دربارهٔ یک simulation report ردوبدل می‌کنند بی‌آنکه به convergence برسند. کدام عنصر طراحی به‌وضوح غایب است؟"
     options:
       - "یک shared chat transcript بزرگ‌تر میان agentها"
-      - "یک decision authority، acceptance criteria و یک iteration cap"
+      - "یک decision authority، acceptance criteria و iteration cap"
       - "یک peer agent سوم برای شکستن تساوی"
       - "یک context window طولانی‌تر برای هر دو agent"
     answer: 1

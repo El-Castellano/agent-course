@@ -23,7 +23,7 @@ quiz:
   - id: q2
     prompt: "A long-running simulation agent crashes halfway through a multi-hour job and restarts. It re-submits the same solver job and appends duplicate findings. What is the most important fix?"
     options:
-      - "Persist progress checkpoints and assign idempotency keys to side-effecting tool calls so a retry does not repeat work"
+      - "Persist progress checkpoints; assign idempotency keys to side-effecting tool calls"
       - "Increase the temperature so the restarted agent makes different choices"
       - "Log the crash in a text file and rely on the operator to clean up manually"
       - "Disable restarts so the failure is more visible"
@@ -35,7 +35,7 @@ quiz:
     options:
       - "Add a stronger warning to the system prompt"
       - "Ask the model to self-reflect after every tool call"
-      - "Remove the write capability from the agent's toolset and service-account scope, keeping only read access"
+      - "Remove write capability from the agent's toolset and service-account scope"
       - "Hide the write tool's description from the prompt but leave the endpoint available"
     answer: 2
     explain: "Instructions do not enforce permissions. If the agent does not need write access, the capability and credentials must not be there. Least privilege at the tool runtime and service account is the deterministic fix."

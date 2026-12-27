@@ -755,7 +755,7 @@ export const en = {
       steps: [
         { label: 'Work order arrives', artifact: 'task state created · config hash recorded' },
         { label: 'Outer loop validates route', artifact: 'plan: P1–P8 · step budget 24' },
-        { label: 'Inner interleaved loop', artifact: 'move_camera P4 denied → retry → image_id · score' },
+        { label: 'Inner interleaved loop', artifact: 'move_camera P4 rejected → alternate viewpoint (if plan lists it) or not_inspected + escalate' },
         { label: 'State + findings written', artifact: 'inspection_state.json · findings #1–#4' },
         { label: 'Validator + bounded critique', artifact: 'coverage 8/8 · schema ok · revision cap 2' },
         { label: 'Human gate if uncertain', artifact: 'approval recorded with review evidence' },

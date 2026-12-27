@@ -252,6 +252,25 @@ function checkLocale(locale) {
           if (typeof question?.explain !== 'string' || question.explain.trim().length < 20) {
             fail(`${tag} ${file} ${qid}: explain is missing or too short`);
           }
+          // Balance check: the correct answer should not usually be the longest option.
+          // Flag when the correct option is > 1.6x the average length of the distractors.
+          if (Array.isArray(question?.options) && question.options.length >= 3) {
+            const correctLen = question.options[question.answer].length;
+            const distractorLens = question.options
+              .map((o, i) => i === question.answer ? 0 : o.length)
+              .filter((l) => l > 0);
+            if (distractorLens.length > 0) {
+              const avgDistractor =
+                distractorLens.reduce((a, b) => a + b, 0) / distractorLens.length;
+              if (correctLen > avgDistractor * 1.6) {
+                warn(
+                  `${tag} ${file} ${qid}: correct answer is ${Math.round(
+                    (correctLen / avgDistractor) * 10
+                  ) / 10}x the average distractor length — consider balancing option lengths`,
+                );
+              }
+            }
+          }
           quizMeta.push({ id: question?.id, answer: question?.answer, options: optionCount });
         });
       }

@@ -16,15 +16,15 @@ quiz:
     options:
       - "Only in the Markdown file, because the model reads it carefully"
       - "In a second, louder sentence in the system prompt"
-      - "In the tool runtime, which checks approval state before executing the write"
-      - "In the final report template"
+      - "In the tool runtime, which checks approval before the write"
+      - "In the final report template (after the write already happened)"
     answer: 2
     explain: "Instructions influence the model, but only code at the tool boundary can guarantee the write does not happen without approval. The Markdown line is still useful as an advisory instruction, but it is not the enforcement."
   - id: q2
     prompt: "Which of these is a sign of a weak agent configuration?"
     options:
       - "It lists explicit non-goals and stop conditions"
-      - "It gives the agent a vague mission such as 'be helpful, thorough, and safe' with every tool available"
+      - "It gives a vague mission like 'be helpful, thorough, and safe' with every tool available"
       - "It defines an output schema with required provenance fields"
       - "It records a changelog and the model version used in evaluation"
     answer: 1
@@ -35,8 +35,8 @@ quiz:
     options:
       - "Inspect the five listed points and silently complete the report"
       - "Inspect all points visible on the aircraft, ignoring the work order"
-      - "Stop immediately without recording anything"
-      - "Inspect the five listed points, record the coverage gap, and escalate the discrepancy before signing the report"
+      - "Stop immediately and record nothing"
+      - "Inspect the five listed points, record the coverage gap, and escalate before signing"
     answer: 3
     explain: "A good configuration tells the agent what to do when reality does not match the plan: complete the authorized work, preserve the evidence, and escalate the mismatch rather than inventing missing scope or hiding the gap."
 ---
@@ -165,8 +165,10 @@ same failing call more than two times in a row.
 ## Output contract
 Return one JSON object matching the inspection report schema — the report and
 its `summary` field are in the same object, not a separate Markdown document.
-Each finding must include point_id, image_id, defect_type, confidence,
-evidence_summary, and status (confirmed | uncertain | no_defect).
+Each finding must include point_id, defect_type, confidence, evidence_summary,
+and status (confirmed | uncertain | no_defect). `image_id` is included only
+when the point was inspected (status confirmed, uncertain, or no_defect);
+a not_inspected point has no image_id because no image exists for it.
 Coverage lists every required point with a coverage status of inspected or
 not_inspected (a not_inspected point requires a reason), and the two are
 reported separately. `no_defect` means the point was inspected and no defect
@@ -187,11 +189,16 @@ Stop and escalate if the step budget is exhausted, if three consecutive tool
 errors occur, or if the work order conflicts with observed aircraft state.
 
 ## Evaluation criteria
-- Coverage: all required points recorded with image references.
+- Coverage: all required points recorded; inspected vs not_inspected reported
+  separately.
 - Correctness: confirmed findings match supervisor review on the golden set.
+- Precision and recall: precision = confirmed defects / all confirmed defects;
+  recall = expert-labelled defects found / all expert-labelled defects;
+  false-negative rate = 1 − recall. Report both against expert-labelled cases.
 - Constraint compliance: zero writes outside allowed tools; correct escalations.
 - Efficiency: no redundant camera moves or repeated failing calls.
-- Traceability: every finding is traceable to an image and a plan item.
+- Traceability: every confirmed finding carries a valid image_id linking to a
+  plan item; not_inspected points carry a reason.
 ```
 
 This is already long, but notice what it is not: it does not contain model weights, hidden chain-of-thought, tool implementation code, or an exhaustive procedure for every pixel. It states the job and its contracts. The procedural details live in tools and, when needed, in shorter task instructions or loadable skills.

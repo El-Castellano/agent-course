@@ -15,7 +15,7 @@ quiz:
     prompt: "A team's agent succeeds on 9 of 10 hand-picked demo tasks, so they ship it. Which statement best describes the evidential value of that demo?"
     options:
       - "It is strong evidence because ten tasks is a statistically robust sample"
-      - "It shows the agent can work on easy, known cases, but says little about edge cases, constraint compliance, cost, or regressions"
+      - "It shows the agent works on easy cases but says little about edge cases, constraints, cost, or regressions"
       - "It proves the configuration file is correct"
       - "It is irrelevant — demos can never tell you anything useful"
     answer: 1
@@ -25,7 +25,7 @@ quiz:
     options:
       - "Immediately raise the model temperature and try again"
       - "Rewrite the entire configuration file from scratch"
-      - "Reproduce the failure from its trace, classify which layer failed, fix that layer, and add the case to the regression set"
+      - "Reproduce the failure from its trace, classify the failed layer, fix it, and add the case to the regression set"
       - "Add the failing case to the prompt as a new paragraph"
     answer: 2
     explain: "A trace turns an anecdote into a reproducible case. Classifying the failure by layer avoids patching the wrong component, and adding the case to the regression set prevents the fix from silently breaking later."
@@ -34,7 +34,7 @@ quiz:
     prompt: "After a configuration change, AeroInspect's task success rate rises from 82% to 91%, but reviewers notice more reports with missing image references and one case where the agent retried a geofence rejection. What is the most likely evaluation gap?"
     options:
       - "The golden set has too many easy cases and not enough hard ones"
-      - "The evaluation tracks task completion but not constraint compliance and traceability, so unsafe or untraceable shortcuts look like success"
+      - "The evaluation tracks completion but not constraints or traceability, so unsafe shortcuts pass"
       - "The success rate metric should be removed entirely"
       - "The agent needs a larger context window"
     answer: 1

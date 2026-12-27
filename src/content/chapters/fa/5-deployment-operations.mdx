@@ -23,7 +23,7 @@ quiz:
   - id: q2
     prompt: "یک long-running agent شبیه‌سازی در میانهٔ کاری چندساعته از کار می‌افتد و دوباره راه‌اندازی می‌شود. همان task حل‌کننده را دوباره ارسال می‌کند و یافته‌های تکراری می‌افزاید. مهم‌ترین اصلاح چیست؟"
     options:
-      - "ماندگار کردن checkpointهای پیشرفت و اختصاص کلیدهای idempotency به tool callهای دارای اثر جانبی تا retry کار را تکرار نکند"
+      - "checkpointهای پیشرفت را mandate و کلید idempotency به toolهای side-effect"
       - "افزایش دمای model تا agent راه‌اندازی‌شدهٔ دوباره انتخاب‌های متفاوتی بکند"
       - "ثبت خرابی در یک فایل متنی و واگذاری پاک‌سازی دستی به اپراتور"
       - "غیرفعال کردن راه‌اندازی دوباره تا خرابی آشکارتر شود"
@@ -35,7 +35,7 @@ quiz:
     options:
       - "افزودن هشدار قوی‌تر به system prompt"
       - "درخواست از model برای بازنگری در خود پس از هر tool call"
-      - "حذف توانمندی نوشتن از toolset مربوط به agent و دامنهٔ service account و نگه‌داشتن تنها دسترسی خواندن"
+      - "حذف توانمندی نوشتن از toolset agent و service account، فقط دسترسی خواندن"
       - "پنهان کردن توصیف tool نوشتن از prompt، اما در دسترس گذاشتن endpoint"
     answer: 2
     explain: "instructionها permissionها را اعمال نمی‌کنند. اگر agent به دسترسی نوشتن نیاز ندارد، توانمندی و credential نباید وجود داشته باشند. least privilege در tool runtime و service account، اصلاح قطعی است."
