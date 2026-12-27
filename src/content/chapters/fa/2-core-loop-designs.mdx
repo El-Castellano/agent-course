@@ -14,20 +14,20 @@ quiz:
   - id: q1
     prompt: "کدام طرح loop معمولاً بهترین پیش‌فرض برای یک agent است که کار toolمحور بازپایان انجام می‌دهد و هر نتیجه تغییر می‌دهد که گام بعدی چه باید باشد؟"
     options:
-      - "reactive loop بدون پیگیری state"
+      - "reactive loop با coverage state که از external memory خوانده می‌شود"
+      - "plan-then-execute با replan فقط روی triggerهای صریح"
       - "interleaved reasoning و استفاده از tool، همراه با step و cost budget"
-      - "plan-then-execute بدون replan trigger"
       - "یک گذر reflection واحد روی حدس اولیه"
-    answer: 1
-    explain: "interleaved reasoning به agent اجازه می‌دهد پس از هر observation واقعی دوباره تصمیم بگیرد؛ این ویژگی وقتی نتیجه‌های tool گام بعدی بهینه را تغییر می‌دهند ضروری است. با این حال همچنان به budgetها و stop conditionها نیاز دارد تا کرانمند بماند."
+    answer: 2
+    explain: "interleaved reasoning به agent اجازه می‌دهد پس از هر observation واقعی دوباره تصمیم بگیرد؛ این ویژگی وقتی نتیجه‌های tool گام بعدی بهینه را تغییر می‌دهند ضروری است. external state به reactive loop کمک می‌کند coverage را به یاد بیاورد، اما reactive loop برنامه‌ریزی قبل از اقدام ندارد؛ planی که trigger ندارد وقتی شرایط تغییر می‌کنند، کهنه می‌شود."
   - id: q2
     prompt: "ریسک اصلی reliability در یک loop از نوع plan-then-execute در یک environment در حال تغییر چیست؟"
     options:
       - "همیشه بیشتر از یک loop interleaved توکن مصرف می‌کند"
       - "اصلاً نمی‌تواند tool را call کند"
-      - "plan با تغییر شرایط کهنه می‌شود و agent همچنان آن را اجرا می‌کند مگر آنکه یک replan trigger فعال شود"
       - "خروجی deterministic را تضمین می‌کند"
-    answer: 2
+      - "plan با شرایط کهنه شده ادامه می‌دهد و agent آن را اجرا می‌کند مگر آنکه یک replan trigger فعال شود"
+    answer: 3
     explain: "plan-then-execute کارآمد است چون از ابتدا تعهد می‌کند. همین تعهد نقطهٔ ضعف آن است: بدون checkpointها و replan triggerهای صریح، ممکن است به پیروی از planی ادامه دهد که بر فرض‌های کهنه بنا شده است."
   - id: q3
     label: "سناریوی کاربردی"

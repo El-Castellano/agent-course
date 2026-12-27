@@ -14,20 +14,20 @@ quiz:
   - id: q1
     prompt: "یک تیم loop observe-think-act را از پیش درک کرده است. تمرکز اصلی این دورهٔ تکمیلی چیست؟"
     options:
-      - "آموزش یک foundation model بهتر از صفر"
       - "architecture پیرامون model: configuration، loop design، memory، deployment و evaluation"
-      - "استخراج transformer attention با جبر خطی"
-      - "انتخاب تأمین‌کنندهٔ GPU برای یک data center"
-    answer: 1
-    explain: "دورهٔ مقدماتی تعریف مفهومی را ارائه کرد. این دوره سیستم عملی پیرامون model را می‌سازد: اینکه چگونه configuration می‌شود، کنترل می‌شود، به خاطر سپرده می‌شود، اجرا می‌شود و داوری می‌شود."
+      - "اضافه کردن صفات کافی به system prompt تا loop بدون guardrailهای اضافی قابل‌اعتماد شود"
+      - "fine-tuning foundation model روی تصاویر بازرسی تا انواع defect را یاد بگیرد"
+      - "خرید foundation model بزرگ‌تر تا guardrailهای کمتر نیاز باشد"
+    answer: 0
+    explain: "دورهٔ مقدماتی تعریف مفهومی را ارائه کرد. این دوره سیستم عملی پیرامون model را می‌سازد: اینکه چگونه configuration می‌شود، کنترل می‌شود، به خاطر سپرده می‌شود، اجرا می‌شود و داوری می‌شود. یک model بزرگ‌تر یا fine-tuning جایگزین configuration، loopها، memory یا evaluation نمی‌شود."
   - id: q2
     label: "سناریوی کاربردی"
     prompt: "یک مهندس می‌گوید: «در system prompt نوشته‌ایم که گیمبال دوربین بازرسی هرگز نباید از geofence خارج شود، پس ما ایمن هستیم.» بهترین پاسخ چیست؟"
     options:
       - "درست است — یک constraint که به‌روشنی بیان شده هرگز نقض نمی‌شود"
-      - "همان جمله را دو بار اضافه کنید و به تأکید تکیه کنید"
+      - "constraint را در هر system message تکرار کنید تا تأکید کار کند"
       - "instruction را نگه دارید، اما geofence را در tool runtimeی که گیمبال دوربین را فرمان می‌دهد نیز enforce کنید"
-      - "الزام geofence را حذف کنید چون modelها غیرقابل پیش‌بینی هستند"
+      - "الزام geofence را حذف کنید و گزارش‌ها را بعداً بررسی کنید"
     answer: 2
     explain: "instructionهای Markdown انتخاب‌های model را شکل می‌دهند، اما رفتار را تضمین نمی‌کنند. safety limitها به کد deterministic در مرز tool یا runtime تعلق دارند و instructionها یک لایهٔ دوم کمکی هستند."
 ---
@@ -58,7 +58,7 @@ quiz:
 3. هر تصویر را از نظر defect evaluate کند و confidence و شواهد را ثبت کند.
 4. یک گزارش بازرسی قابل trace تولید کند و موقعیت‌های نامطمئن یا ناایمن را escalation دهد.
 
-AeroInspect صرفاً بازرسی بصری مبتنی بر عکس است: فقط همان چیزی را’arزیابی می‌کند که در تصویر قابل‌مشاهده است. نمی‌تواند نقص‌های زیرسطحی (مانند delamination) در بال کامپوزیتی را رد کند و جایگزین <Term id="ndt">NDT</Term> (بررسی Nabod-sazi، غیرتخریبی؛ مانند ultrasound یا thermography) نیست.
+AeroInspect صرفاً بازرسی بصری مبتنی بر عکس است: فقط همان چیزی را ارزیابی می‌کند که در تصویر قابل‌مشاهده است. نمی‌تواند نقص‌های زیرسطحی (مانند delamination) در بال کامپوزیتی را رد کند و جایگزین <Term id="ndt">NDT</Term> (بررسی Nabod-sazi، غیرتخریبی؛ مانند ultrasound یا thermography) نیست.
 
 environment یک جایگاه آشیانه با یک هواپیمای واقعی، یک camera rig، یک مخزن تصویر، یک پایگاه دادهٔ maintenance و یک سابقهٔ inspection است. toolها شامل حرکت دادن دوربین، ثبت تصویر، جستجوی تاریخچهٔ maintenance، نوشتن یک finding و escalation به یک supervisor انسانی است.
 

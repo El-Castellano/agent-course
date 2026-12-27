@@ -14,20 +14,20 @@ quiz:
   - id: q1
     prompt: "Which loop design is usually the best default for an agent doing open-ended tool work where each result changes what should be tried next?"
     options:
-      - "Reactive loop with no state tracking"
+      - "Reactive loop with coverage state read from external memory"
+      - "Plan-then-execute with replanning only on explicit triggers"
       - "Interleaved reasoning and tool use, with step and cost budgets"
-      - "Plan-then-execute with no replanning trigger"
       - "A single reflection pass over an initial guess"
-    answer: 1
-    explain: "Interleaved reasoning lets the agent re-decide after every real observation, which is essential when tool results change the next best step. It still needs budgets and stop conditions to stay bounded."
+    answer: 2
+    explain: "Interleaved reasoning lets the agent re-decide after every real observation, which is essential when tool results change the next best step. External state helps a reactive loop remember what it covered, but it still does not look ahead; a plan without triggers goes stale when conditions change."
   - id: q2
     prompt: "What is the main reliability risk of a plan-then-execute loop in a changing environment?"
     options:
       - "It always uses more tokens than an interleaved loop"
       - "It cannot call tools at all"
-      - "The plan becomes stale when conditions change, and the agent keeps executing it unless a replan trigger fires"
       - "It guarantees deterministic output"
-    answer: 2
+      - "The plan becomes stale when conditions change, and the agent keeps executing it unless a replan trigger fires"
+    answer: 3
     explain: "Plan-then-execute is efficient because it commits up front. That same commitment is the weakness: without checkpoints and explicit replanning triggers, it can keep following a plan built from outdated assumptions."
   - id: q3
     label: "Applied scenario"

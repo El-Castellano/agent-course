@@ -14,20 +14,20 @@ quiz:
   - id: q1
     prompt: "A team already understands the observe-think-act loop. What is the main focus of this follow-on course?"
     options:
-      - "Training a better foundation model from scratch"
       - "The architecture around the model: configuration, loop design, memory, deployment, and evaluation"
-      - "Deriving transformer attention with linear algebra"
-      - "Choosing a GPU vendor for a datacenter"
-    answer: 1
-    explain: "The intro course supplied the conceptual definition. This course builds the practical system around the model: how it is configured, controlled, remembered, operated, and judged."
+      - "Adding enough prompt adjectives to the system prompt so the loop becomes reliable without extra guardrails"
+      - "Fine-tuning the foundation model on inspection images so it learns defect types"
+      - "Buying a larger foundation model so fewer boundaries are needed"
+    answer: 0
+    explain: "The intro course supplied the conceptual definition. This course builds the practical system around the model: how it is configured, controlled, remembered, operated, and judged. A bigger model or fine-tuning does not replace configuration, loops, memory, or evaluation."
   - id: q2
     label: "Applied scenario"
     prompt: "An engineer says: 'We wrote in the system prompt that the camera rig must never leave the geofence, so we are safe.' What is the best response?"
     options:
       - "Correct — a clearly worded constraint cannot be violated"
-      - "Add the same sentence twice and rely on emphasis"
+      - "Repeat the constraint in every system message so emphasis makes it stick"
       - "Keep the instruction, but also enforce the geofence in the tool runtime that commands the camera rig"
-      - "Remove the geofence requirement because models are unpredictable"
+      - "Drop the geofence requirement and review reports after the fact instead"
     answer: 2
     explain: "Markdown instructions shape model choices; they do not guarantee behavior. Safety limits belong in deterministic code at the tool or runtime boundary, with instructions as a helpful second layer."
 ---
