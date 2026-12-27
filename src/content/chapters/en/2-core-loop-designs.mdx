@@ -115,7 +115,7 @@ A <Term id="plan-then-execute">plan-then-execute</Term> loop commits to an order
   ]}
 />
 
-In AeroInspect, an outer plan-then-execute loop is useful for the inspection route: plan an efficient order over required points, then inspect each point. The execution of one point can itself use an interleaved loop. If the camera cannot reach a point, that is a replan trigger: plan to a different approved viewpoint that can see the point. If no approved viewpoint can see it, mark the point `not_inspected` with a reason and escalate — never record an unreachable or failed point as `no_defect`, and never silently skip it.
+In AeroInspect, an outer plan-then-execute loop is useful for the inspection route: plan an efficient order over required points, then inspect each point. The execution of one point can itself use an interleaved loop. If a move to a point is rejected, that is a replan trigger: the agent may use an alternate viewpoint only if the approved inspection plan already lists it for that point. Otherwise the agent marks the point `not_inspected` with a reason and escalates — it never retries the rejected move, never invents another route to that point, and never records an unreachable or failed point as `no_defect`.
 
 ## Interleaved reasoning and tools
 

@@ -325,10 +325,10 @@ export const en = {
     route: {
       title: 'Route plan and per-point inspection',
       caption:
-        'The outer plan-then-execute loop orders P1–P8, then the inner interleaved loop inspects each point. When P5 is unreachable, the controller fires a replan trigger instead of skipping it.',
+        'The outer plan-then-execute loop orders P1–P8, then the inner interleaved loop inspects each point. When P5 is unreachable, the controller uses an alternate viewpoint only if the inspection plan lists it; otherwise P5 is marked not_inspected and escalated.',
       actions: ['move_camera', 'capture_image', 'estimate_defect', 'write_finding'],
       planned: 'Route validated · P1–P8 · 24-step budget',
-      replan: 'P5 unreachable → replan trigger → alternate point order',
+      replan: 'P5 unreachable → alternate viewpoint only if plan lists it',
       retry: 'exposure retry',
       stop: 'Coverage 8/8 · stop condition met · report drafted',
     },
