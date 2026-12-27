@@ -406,6 +406,13 @@
     "related": ["tool", "skill"]
   },
   {
+    "id": "ndt",
+    "term": "NDT (non-destructive testing)",
+    "category": "core concepts",
+    "definition": "بررسی‌هایی که قطعه را بدون تخریب یا جداسازی معاینه می‌کنند — برای بال کامپوزیتی، ultrasound، thermography یا radiography می‌توانند نقص زیرسطحی همچون delamination را کشف کنند که بازرسی بصری مبتنی بر دوربین نمی‌تواند آن را رد کند.",
+    "related": []
+  },
+  {
     "id": "skill",
     "term": "Skill",
     "category": "ecosystem",

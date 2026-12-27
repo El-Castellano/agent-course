@@ -826,12 +826,12 @@ html[dir='rtl'] .anim-kicker {
   stroke-width: 3;
 }
 
-.route-drone {
+.route-gimbal {
   fill: var(--accent);
   transition: transform 0.6s ease;
 }
 
-.route-drone-halo {
+.route-gimbal-halo {
   fill: var(--accent-soft);
   opacity: 0.9;
 }
@@ -1048,45 +1048,44 @@ html[dir='rtl'] .gterm-pop:not([hidden]) {
   white-space: nowrap;
 }
 
-.scene-drone {
+.scene-gimbal {
   position: absolute;
   left: 92%;
   top: 36%;
   width: 26px;
-  height: 16px;
+  height: 26px;
   translate: -50% -150%;
   z-index: 3;
 }
 
-.scene-drone-body {
+.scene-gimbal-body {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 14px;
-  height: 8px;
-  border-radius: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
   background: var(--accent);
   translate: -50% -50%;
   box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
-.scene-drone-arm {
+.scene-gimbal-ring {
   position: absolute;
+  left: 50%;
   top: 50%;
-  width: 11px;
-  height: 2px;
-  background: var(--text);
-  opacity: 0.65;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  opacity: 0.6;
+  translate: -50% -50%;
 }
 
-.scene-drone-arm:nth-child(2) {
-  left: 0;
-  rotate: -22deg;
-}
-
-.scene-drone-arm:nth-child(3) {
-  right: 0;
-  rotate: 22deg;
+.scene-gimbal-ring:nth-child(3) {
+  width: 16px;
+  height: 16px;
+  opacity: 0.45;
 }
 
 .scene-log {
@@ -1116,8 +1115,8 @@ html[dir='rtl'] .gterm-pop:not([hidden]) {
   direction: inherit;
 }
 
-.anim-run .scene-drone {
-  animation: sceneDrone 7.2s ease-in-out infinite;
+.anim-run .scene-gimbal {
+  animation: sceneGimbal 7.2s ease-in-out infinite;
 }
 
 .anim-run .scene-point {
@@ -1131,7 +1130,7 @@ html[dir='rtl'] .gterm-pop:not([hidden]) {
   animation-fill-mode: both;
 }
 
-@keyframes sceneDrone {
+@keyframes sceneGimbal {
   0% {
     left: 8%;
     top: 52%;
@@ -1620,7 +1619,7 @@ html[dir='rtl'] .morph-col-head {
 }
 
 /* ============================================================
-   Chapter 2 — gate, route, race, drone path
+   Chapter 2 — gate, route, race, gimbal path
    ============================================================ */
 
 .gate-flow {
@@ -2010,7 +2009,7 @@ html[dir='rtl'] .racer-stats dt {
   fill: var(--warn-border);
 }
 
-.path3d-drone {
+.path3d-gimbal {
   position: absolute;
   left: 0;
   top: 0;
@@ -2024,15 +2023,15 @@ html[dir='rtl'] .racer-stats dt {
   offset-rotate: 0deg;
 }
 
-.anim-run .path3d-drone {
-  animation: pathDrone 6.4s ease-in-out infinite;
+.anim-run .path3d-gimbal {
+  animation: pathGimbal 6.4s ease-in-out infinite;
 }
 
 .anim-run .path3d-retry {
   animation: pathRetry 6.4s ease-in-out infinite;
 }
 
-@keyframes pathDrone {
+@keyframes pathGimbal {
   0% {
     offset-distance: 0%;
   }

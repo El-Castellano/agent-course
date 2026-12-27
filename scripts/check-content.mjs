@@ -49,7 +49,7 @@ const ALLOWED_COMPONENTS = new Set([
   'HumanGate',
   'RouteInspection',
   'LoopRace',
-  'DronePath3D',
+  'GimbalPath3D',
   'Workbench',
   'CompactionDemo',
   'MemorySorter',

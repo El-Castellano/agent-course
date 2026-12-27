@@ -182,7 +182,7 @@ export const en = {
     scene: {
       title: 'AeroInspect on the hangar floor',
       caption:
-        'A work order lists required points P1–P8. The drone moves along the wing, captures an image at each point, records a finding, and drafts a traceable report. Uncertain findings escalate to a human supervisor.',
+        'A work order lists required points P1–P8. The camera rig positions the gimbal at each point, captures an image, records a finding, and drafts a traceable report. Uncertain findings escalate to a human supervisor.',
       points: [
         'P1 · wing root',
         'P2 · leading edge',
@@ -215,7 +215,7 @@ export const en = {
     },
     routeMap: {
       aria: 'Course route: completed chapters light up along the path',
-      statusZero: 'Start at chapter 0 — the drone takes off when you complete a chapter.',
+      statusZero: 'Start at chapter 0 — completing a chapter advances the camera rig along the route.',
       statusSome: 'Completed so far:',
       statusAll: 'All eight stops complete — course finished.',
     },
@@ -351,7 +351,7 @@ export const en = {
       tick: 'step',
     },
     path3d: {
-      title: 'Drone route across the wing',
+      title: 'Camera-gimbal route across the wing',
       caption:
         'Watch the planned path visit each point in order. At P4 a busy camera forces one retry with adjusted exposure before the run continues.',
       retry: 'P4 camera_busy → retry with new exposure',
@@ -601,9 +601,9 @@ export const en = {
       fresh: 'Call · new key',
       request: 'request',
       result: 'result',
-      call1: 'write_finding · key task-0142-P4',
-      call2Same: 'write_finding · key task-0142-P4 (retry)',
-      call2Fresh: 'write_finding · key task-0142-P4-b',
+      call1: 'write_finding · key task-0142-P4-f1',
+      call2Same: 'write_finding · key task-0142-P4-f1 (retry)',
+      call2Fresh: 'write_finding · key task-0142-P4-f2',
       created: '201 Created · finding #1',
       existing: '200 OK · returns finding #1 · no duplicate',
       duplicate: '201 Created · finding #2 · duplicate!',

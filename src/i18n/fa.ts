@@ -183,7 +183,7 @@ export const fa: UiStrings = {
     scene: {
       title: 'AeroInspect روی کف hangar',
       caption:
-        'work order نقاط لازم P1–P8 را فهرست می‌کند. drone در طول wing حرکت می‌کند، در هر نقطه image می‌گیرد، finding ثبت می‌کند و گزارش قابل ردیابی می‌نویسد. findingهای نامطمئن به supervisor انسانی escalate می‌شوند.',
+        'work order نقاط لازم P1–P8 را فهرست می‌کند. گیمبال دوربین روی هر نقطه قرار می‌گیرد، image می‌گیرد، finding ثبت می‌کند و گزارش قابل ردیابی می‌نویسد. findingهای نامطمئن به supervisor انسانی escalate می‌شوند.',
       points: [
         'P1 · ریشهٔ wing',
         'P2 · لبهٔ جلویی',
@@ -216,7 +216,7 @@ export const fa: UiStrings = {
     },
     routeMap: {
       aria: 'مسیر دوره: فصل‌های کامل‌شده در طول مسیر روشن می‌شوند',
-      statusZero: 'از فصل ۰ شروع کنید — با کامل‌کردن هر فصل drone جلو می‌رود.',
+      statusZero: 'از فصل ۰ شروع کنید — با کامل‌کردن هر فصل گیمبال دوربین در مسیر حرکت می‌کند.',
       statusSome: 'تا اینجا کامل شده:',
       statusAll: 'هر هشت ایستگاه کامل شد — دوره تمام شد.',
     },
@@ -352,7 +352,7 @@ export const fa: UiStrings = {
       tick: 'گام',
     },
     path3d: {
-      title: 'مسیر drone روی wing',
+      title: 'مسیر گیمبال دوربین روی wing',
       caption:
         'مسیر برنامه‌ریزی‌شده را ببینید که نقطه‌ها را به ترتیب می‌پیماید. در P4 دوربین مشغول است و یک بار با exposure تنظیم‌شده دوباره تلاش می‌شود.',
       retry: 'P4 camera_busy ← تلاش دوباره با exposure جدید',
@@ -602,9 +602,9 @@ export const fa: UiStrings = {
       fresh: 'Call · key جدید',
       request: 'درخواست',
       result: 'نتیجه',
-      call1: 'write_finding · key task-0142-P4',
-      call2Same: 'write_finding · key task-0142-P4 (retry)',
-      call2Fresh: 'write_finding · key task-0142-P4-b',
+      call1: 'write_finding · key task-0142-P4-f1',
+      call2Same: 'write_finding · key task-0142-P4-f1 (retry)',
+      call2Fresh: 'write_finding · key task-0142-P4-f2',
       created: '201 Created · finding #1',
       existing: '200 OK · finding #1 برگشت · بدون تکرار',
       duplicate: '201 Created · finding #2 · تکراری!',

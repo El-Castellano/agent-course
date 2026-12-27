@@ -79,7 +79,7 @@ For a real agent, enumerate state explicitly instead of letting it live implicit
 | State category | Contents | Where it lives | Example policy |
 | --- | --- | --- | --- |
 | Goal and scope | Work order id, aircraft id, required points, non-goals | Task state file + prompt header | Always loaded; preserved verbatim across compaction |
-| Task progress | Coverage list with status per point, current step count | Inspection state file (`inspection_state.json`) | Updated after every point; read at start of each turn |
+| Task progress | Coverage list with status per point (`pending` | `inspected` | `not_inspected`, the last requiring a reason), current step count | Inspection state file (`inspection_state.json`) | Updated after every point; read at start of each turn |
 | Findings and artifacts | Finding records, image references, draft report | Findings store and report draft | Append-only findings; report regenerated from records |
 | Working observations | Latest image score, last tool error, current camera position | Recent context only | Keep last few; older ones summarized into state |
 | Long-term knowledge | Prior maintenance history, defect examples, approved work-order templates | Database / document store, read-only | Retrieved per aircraft or per defect type; cite source |
@@ -148,7 +148,7 @@ For the eight-point wing inspection, a reasonable design is:
 1. **Start of task:** runtime reads the work order and creates `inspection_state.json` with all required points marked `pending`. It loads the goal, plan summary, and point list into context.
 2. **Per point:** after each capture and estimate, the agent calls `update_point_status` and, when needed, `write_finding`. The runtime returns a short confirmation with the new status.
 3. **Context compaction:** when the transcript grows, older point discussions are replaced by a compact coverage table and finding ids. The goal line is pinned at the top and never summarized away.
-4. **Report generation:** the draft is built from structured findings, not from the model's memory of what it saw. The model writes narrative summaries that cite finding and image ids.
+4. **Report generation:** the draft is one JSON object built from structured findings, not from the model's memory of what it saw. It carries a `summary` field plus findings, each citing its finding id and image id.
 5. **Recovery:** if the session crashes, a new session loads `inspection_state.json`, the findings store, and any checkpoint, then resumes at the first pending point.
 
 This gives three properties that matter: progress is inspectable by a human, findings are traceable to images, and a restart does not repeat completed work.

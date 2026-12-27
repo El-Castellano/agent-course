@@ -100,7 +100,7 @@ For SimPilot, “step 3 submitted” is not enough. The checkpoint should record
 
 Distributed systems deliver retries; agents make retries more likely because timeouts and uncertain outcomes are common. <Term id="idempotency">Idempotency</Term> means repeating the same operation has no additional effect.
 
-- A `write_finding` call should include a `client_request_id` derived from task id and point id; the service rejects or returns the existing record on duplicate submission.
+- A `write_finding` call should include a `client_request_id` that identifies the individual finding — task id, point id, and a finding identifier such as a sequence number — and stays the same on every retry of that finding. Task id plus point id is not enough: a second defect at the same point needs its own key. The service rejects or returns the existing record on duplicate submission.
 - A `request_mesh` or `submit_job` call should use a deterministic job key so a retry returns the existing job rather than creating another.
 - The agent should record an “attempted” marker before a side-effecting call and reconcile after a crash by querying the tool's state.
 

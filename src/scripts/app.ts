@@ -174,7 +174,7 @@ function updateProgressUI(): void {
     }
   });
 
-  // Course-map route: light up completed stops, draw the path, and taxi the drone.
+  // Course-map route: light up completed stops, draw the path, and move the camera-rig marker.
   document.querySelectorAll<HTMLElement>('[data-course-route]').forEach((route) => {
     const nodes = Array.from(route.querySelectorAll<SVGGElement>('[data-route-node]'));
     const doneTitles: string[] = [];
@@ -195,9 +195,9 @@ function updateProgressUI(): void {
       path.style.strokeDashoffset = String(1 - fraction);
     });
     const target = nodes[lastIndex >= 0 ? lastIndex : 0];
-    const drone = route.querySelector<SVGGElement>('[data-route-drone]');
-    if (drone && target) {
-      drone.style.transform = `translate(${target.dataset.routeX || '0'}px, ${target.dataset.routeY || '0'}px)`;
+    const rig = route.querySelector<SVGGElement>('[data-route-gimbal]');
+    if (rig && target) {
+      rig.style.transform = `translate(${target.dataset.routeX || '0'}px, ${target.dataset.routeY || '0'}px)`;
     }
     const status = route.querySelector<HTMLElement>('[data-route-status]');
     if (status) {

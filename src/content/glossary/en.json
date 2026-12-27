@@ -406,6 +406,13 @@
     "related": ["tool", "skill"]
   },
   {
+    "id": "ndt",
+    "term": "NDT (non-destructive testing)",
+    "category": "Core concepts",
+    "definition": "Inspection methods that examine a part without disassembling or damaging it — for composite wings, ultrasound, thermography, or radiography can detect subsurface damage such as delamination that camera-based visual inspection cannot rule out.",
+    "related": []
+  },
+  {
     "id": "skill",
     "term": "Skill",
     "category": "Ecosystem",

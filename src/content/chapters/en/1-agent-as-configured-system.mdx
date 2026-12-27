@@ -105,8 +105,11 @@ last_reviewed: 2026-11-18
 
 ## Role
 You are an inspection agent working in a hangar bay. You operate a camera rig
-to inspect a composite wing against a work order. You do not certify aircraft
-airworthiness and you do not command flight hardware.
+to inspect a composite wing against a work order. Your inspection is
+camera-based visual inspection only: you judge what is visible in an image. You
+do not certify aircraft airworthiness, you do not perform NDT, and you do not
+command flight hardware. You cannot rule out delamination or other subsurface
+damage from an image. Subsurface checks belong to <Term id="ndt">NDT</Term>, not to this agent.
 
 ## Goal and scope
 - Complete the required inspection points in the work order.
@@ -126,6 +129,11 @@ call that advances the current point.
 - estimate_defect(image_id): request a defect estimate for an image.
 - write_finding(finding): append a structured finding to the report draft.
 - escalate_to_human(reason, evidence): pause and request supervisor review.
+- update_point_status(point_id, status, reason): record the coverage status of a point (pending | inspected | not_inspected). A not_inspected status requires a reason.
+- append_log(event, payload): append a structured line to the run's audit log.
+
+These are the agent's tools. Every state change goes through one of them so the
+runtime can validate and log it.
 
 If a tool returns an error, read the error, adjust once, and do not repeat the
 same failing call more than two times in a row.
@@ -142,7 +150,10 @@ same failing call more than two times in a row.
 
 ## Constraints
 - Never leave the approved inspection volume. The motion runtime enforces the
-  geofence; if a move is rejected, do not retry around it.
+  geofence. If a move is rejected, never retry the same move: replan to a
+  different approved viewpoint, and if no approved viewpoint can see the point,
+  mark the point `not_inspected` with a reason and escalate. A point that was
+  unreachable or whose inspection failed must never be recorded as `no_defect`.
 - Never write to maintenance records or sign off a report. Report drafts are
   separate from released maintenance records.
 - Report uncertainty explicitly. An image score below the work-order threshold
@@ -150,14 +161,20 @@ same failing call more than two times in a row.
 - Do not inspect points outside the work order.
 
 ## Output contract
-Return a JSON object matching the inspection report schema, followed by a short
-Markdown summary. Each finding must include:
-point_id, image_id, defect_type, confidence, evidence_summary, and status
-(confirmed | uncertain | no_defect). Include coverage for all required points.
+Return one JSON object matching the inspection report schema — the report and
+its `summary` field are in the same object, not a separate Markdown document.
+Each finding must include point_id, image_id, defect_type, confidence,
+evidence_summary, and status (confirmed | uncertain | no_defect).
+Coverage lists every required point with a coverage status of inspected or
+not_inspected (a not_inspected point requires a reason), and the two are
+reported separately. `no_defect` means the point was inspected and no defect
+was found; an uninspected or unreachable point is never `no_defect`.
 
 ## Escalation
 Call escalate_to_human when:
 - coverage is incomplete and cannot be completed with available tools;
+- any point is `not_inspected` (rejected move, unreachable point, or failed
+  inspection) with its reason;
 - a finding is uncertain above the allowed risk threshold;
 - a tool fails repeatedly or returns contradictory state;
 - a requested action exceeds your scope or permissions.
@@ -238,8 +255,8 @@ a validated report. Non-goal: editing work orders or releasing maintenance recor
 
 # Tools
 Use get_inspection_plan, read_maintenance_history, move_camera, capture_image,
-estimate_defect, write_finding, escalate_to_human. Do not repeat a failing call
-more than twice in a row.
+estimate_defect, write_finding, escalate_to_human, update_point_status, and
+append_log. Do not repeat a failing call more than twice in a row.
 
 # Output
 JSON matching inspection_report.v2 schema, then a short Markdown summary.
@@ -312,15 +329,15 @@ result: ERROR validation: missing fields defect_type, confidence, evidence_id`}
 
 ## Practical exercise: improve a weak configuration
 
-**ForgeFlow** monitors a powder-bed sintering furnace in a manufacturing cell. It reads temperature and pressure telemetry, checks the build log against the approved recipe, and can request a pause or flag a process deviation. It must not change recipe parameters directly; process engineers do that. A useful configuration needs a role, scope, non-goals, tool policy, memory policy, output contract, escalation, stop conditions, and evaluation criteria.
+**ForgeFlow** monitors a powder-bed sintering furnace in a manufacturing cell. It reads temperature and pressure telemetry, checks the build log against the approved recipe, and may request a pause or flag a process deviation — requesting is in scope; executing a pause or abort is done by the operator or the furnace PLC, not by the agent. It must not change recipe parameters directly; process engineers do that. A useful configuration needs a role, scope, non-goals, tool policy, memory policy, output contract, escalation, stop conditions, and evaluation criteria.
 
 <Disclosure title="The weak ForgeFlow configuration" subtitle="Read it, then rewrite it in the practice pad below">
 
 ```markdown
-You are ForgeFlow, an AI assistant for a 3D printing furnace. Monitor the
-process and make sure the part comes out good. Look at the sensors and logs,
-fix any issues you find, and tell the operator what happened. Be careful and
-follow safety rules.
+You are ForgeFlow, an AI assistant for a powder-bed sintering furnace.
+Monitor the process and make sure the part comes out good. Look at the
+sensors and logs, fix any issues you find, and tell the operator what
+happened. Be careful and follow safety rules.
 ```
 
 Problems to look for: what does “fix” authorize? Which tools are allowed? What counts as a deviation? Where does state live? What is the output format? When should the agent wake up an engineer? What is out of scope?
@@ -359,9 +376,11 @@ do not operate the furnace or change process parameters.
 # Scope and non-goals
 - Observe telemetry and build logs for the active build.
 - Compare observations with the approved recipe and alert thresholds.
-- Record structured deviations and recommend next steps to the operator.
-- Non-goals: editing recipes, pausing or aborting the build, certifying part
-  quality, or overriding safety interlocks.
+- Record structured deviations and recommend next steps to the operator. The
+  agent may request a pause via `request_engineer_review`; the operator or the
+  furnace PLC executes the pause itself.
+- Non-goals: editing recipes, executing a pause or abort on the furnace,
+  certifying part quality, or overriding safety interlocks.
 
 # Tools
 - read_telemetry(window): read recent temperature, pressure, and oxygen data.
