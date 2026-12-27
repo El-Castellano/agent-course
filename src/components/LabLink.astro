@@ -1,0 +1,9 @@
+---
+import { getUi } from '../i18n';
+import { href, localeFromUrl } from '../lib/url';
+
+const locale = localeFromUrl(Astro.url);
+const ui = getUi(locale);
+---
+
+<a href={href('/lab/', locale)} class="btn">{ui.lab.link}</a>

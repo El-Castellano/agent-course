@@ -75,6 +75,7 @@ const ALLOWED_COMPONENTS = new Set([
   'EndToEndRun',
   'DigitalTwin3D',
   'InteropPorts',
+  'LabLink',
 ]);
 
 const errors = [];

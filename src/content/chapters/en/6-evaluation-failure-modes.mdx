@@ -93,6 +93,16 @@ Report both alongside precision. High precision with a high false-negative rate 
 
 **Recording `no_defect`.** A point may be `no_defect` only when it was inspected and the model's confidence that the image shows no defect is above the work-order threshold. Raw model confidence is not a calibrated probability, so model confidence needs calibration against expert-labelled cases before it is used to accept or reject a finding. Below the threshold the finding is `uncertain`, and if it blocks the report it must be escalated.
 
+### Repeated trials, variance, and confidence intervals
+
+A success rate measured on a handful of runs is a sample proportion, not a property of the agent. Run the same task many times — independent trials with state reset between trials — and report the rate together with its confidence interval and the number of trials.
+
+**Worked example: zero failures in 50 trials.** AeroInspect completes 50 independent wing-inspection trials with zero failed tasks. The observed failure rate is 0%, but that is not evidence of a zero failure rate. With no failures observed, the 95% upper confidence bound on the true failure rate is about 6% (exact bound: 1 − 0.05^(1/50) ≈ 5.8%; the standard rule of three gives 3/50 = 6%). All you can honestly claim is "the failure rate is below roughly 6% with 95% confidence, based on 50 trials." More trials narrow the interval: the variance of a proportion is p(1−p)/n, so small evaluation sets swing widely. Always report n, the interval, and the distribution — not just the percentage.
+
+That is why the harness records the full failure mix (constraint violations, budget-capped runs, cost per successful task) alongside the headline rate, and why a regression run compares the whole distribution, not only the mean.
+
+Try the browser-based lab for this chapter: <LabLink /> — it runs a buggy local runtime, shows the trace, and lets you fix it and pass a regression test.
+
 ## Building a golden set
 
 A <Term id="golden-set">golden set</Term> is a fixed collection of test tasks with known expectations. It is the reference against which you run every change. A useful one is small to start — twenty to fifty well-chosen cases beats a thousand random ones you never inspect.

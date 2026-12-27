@@ -1,0 +1,74 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatNumber, getUi } from '../i18n';
+import { localeFromUrl } from '../lib/url';
+
+const locale = localeFromUrl(Astro.url);
+const ui = getUi(locale);
+const lab = ui.lab;
+---
+
+<BaseLayout
+  title={`${lab.title} - ${ui.courseTitle}`}
+  description={lab.intro}
+>
+  <article class="lab page">
+    <header class="lab-header">
+      <h1>{lab.title}</h1>
+      <p class="lab-summary">{lab.intro}</p>
+    </header>
+
+    <section class="lab-step">
+      <h2 id="step-run">{formatNumber(1, ui.digits)}. {lab.runBuggy}</h2>
+      <p>{lab.scenario}: {lab.points}</p>
+      <button class="btn" id="run-buggy">{lab.runBuggy}</button>
+      <div id="run-buggy-out" class="lab-output"></div>
+    </section>
+
+    <section class="lab-step">
+      <h2 id="step-fix">{formatNumber(2, ui.digits)}. {lab.fixTitle}</h2>
+      <p>{lab.fixHint}</p>
+      <textarea id="fix-code" class="lab-code" spellcheck="false"></textarea>
+      <div class="lab-btn-row">
+        <button class="btn" id="apply-fix">{lab.applyFix}</button>
+        <button class="btn ghost" id="reset-lab">{lab.reset}</button>
+        <div id="fix-status" class="lab-status"></div>
+      </div>
+    </section>
+
+    <section class="lab-step">
+      <h2 id="step-regression">{formatNumber(3, ui.digits)}. {lab.regression}</h2>
+      <button class="btn" id="run-regression" disabled>{lab.runRegression}</button>
+      <div id="regression-out" class="lab-output"></div>
+      <p id="regression-summary" class="lab-summary"></p>
+    </section>
+  </article>
+
+  <script id="lab-config" type="application/json" data-cfg={JSON.stringify(lab)}></script>
+  <script type="module">
+    import { initLab } from '../scripts/lab.js';
+    initLab('lab-config');
+  </script>
+
+  <style>
+    .lab pre, .lab code { direction: ltr; text-align: left; }
+    .lab-trace { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; font-size: 12px; max-height: 320px; overflow: auto; }
+    .trace-bug { color: var(--warn-border); font-weight: 600; }
+    .trace-escalate { color: var(--warn-border); font-weight: 600; }
+    .lab-note { margin: 6px 0; font-weight: 600; }
+    .lab-note.bug { color: var(--warn-border); }
+    .lab-note.ok { color: var(--success); }
+    .lab-code { width: 100%; min-height: 240px; font-family: var(--mono); font-size: 12px; direction: ltr; text-align: left; }
+    .lab-btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+    .lab-status { margin-left: 10px; font-weight: 600; font-size: 13px; }
+    .lab-status.ok { color: var(--success); }
+    .lab-status.bug { color: var(--warn-border); }
+    .lab-output { margin: 8px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+    th, td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; font-size: 13px; }
+    th { background: var(--surface-2); }
+    td.ok { color: var(--success); font-weight: 600; }
+    td.bug { color: var(--warn-border); font-weight: 600; }
+    html[dir='rtl'] .lab-header h1 { text-align: right; }
+  </style>
+</BaseLayout>

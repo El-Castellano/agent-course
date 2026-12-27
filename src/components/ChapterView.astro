@@ -52,6 +52,7 @@ import TrialCloud3D from './TrialCloud3D.astro';
 import EndToEndRun from './EndToEndRun.astro';
 import DigitalTwin3D from './DigitalTwin3D.astro';
 import InteropPorts from './InteropPorts.astro';
+import LabLink from './LabLink.astro';
 
 interface Props {
   chapter: ChapterEntry;
@@ -112,6 +113,7 @@ const components = {
   EndToEndRun,
   DigitalTwin3D,
   InteropPorts,
+  LabLink,
 };
 
 const index = chapters.findIndex((c) => c.data.slug === data.slug);
