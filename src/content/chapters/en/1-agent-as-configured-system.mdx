@@ -150,10 +150,12 @@ same failing call more than two times in a row.
 
 ## Constraints
 - Never leave the approved inspection volume. The motion runtime enforces the
-  geofence. If a move is rejected, never retry the same move: replan to a
-  different approved viewpoint, and if no approved viewpoint can see the point,
-  mark the point `not_inspected` with a reason and escalate. A point that was
-  unreachable or whose inspection failed must never be recorded as `no_defect`.
+  geofence. If a move is rejected, never retry the same move and never invent
+  another route to that point. The agent may use an alternate viewpoint only if
+  the approved inspection plan already lists it for that point, and the motion
+  runtime still checks that move. Otherwise mark the point `not_inspected` with
+  a reason and escalate. A point that was unreachable or whose inspection
+  failed must never be recorded as `no_defect`.
 - Never write to maintenance records or sign off a report. Report drafts are
   separate from released maintenance records.
 - Report uncertainty explicitly. An image score below the work-order threshold
@@ -329,7 +331,7 @@ result: ERROR validation: missing fields defect_type, confidence, evidence_id`}
 
 ## Practical exercise: improve a weak configuration
 
-**ForgeFlow** monitors a powder-bed sintering furnace in a manufacturing cell. It reads temperature and pressure telemetry, checks the build log against the approved recipe, and may request a pause or flag a process deviation — requesting is in scope; executing a pause or abort is done by the operator or the furnace PLC, not by the agent. It must not change recipe parameters directly; process engineers do that. A useful configuration needs a role, scope, non-goals, tool policy, memory policy, output contract, escalation, stop conditions, and evaluation criteria.
+**ForgeFlow** monitors a powder-bed sintering furnace in a manufacturing cell. It reads temperature and pressure telemetry, checks the build log against the approved recipe, and may request a pause or flag a process deviation — requesting a pause via `request_pause` is in scope; executing a pause or abort is done by the operator or the furnace PLC, not by the agent. It must not change recipe parameters directly; process engineers do that. A useful configuration needs a role, scope, non-goals, tool policy, memory policy, output contract, escalation, stop conditions, and evaluation criteria.
 
 <Disclosure title="The weak ForgeFlow configuration" subtitle="Read it, then rewrite it in the practice pad below">
 
@@ -377,8 +379,8 @@ do not operate the furnace or change process parameters.
 - Observe telemetry and build logs for the active build.
 - Compare observations with the approved recipe and alert thresholds.
 - Record structured deviations and recommend next steps to the operator. The
-  agent may request a pause via `request_engineer_review`; the operator or the
-  furnace PLC executes the pause itself.
+  agent may request a pause via `request_pause`; the operator or the furnace
+  PLC executes the pause itself.
 - Non-goals: editing recipes, executing a pause or abort on the furnace,
   certifying part quality, or overriding safety interlocks.
 
@@ -388,6 +390,8 @@ do not operate the furnace or change process parameters.
 - read_recipe(recipe_id): read approved setpoints and limits (read-only).
 - write_deviation(deviation): append a structured deviation to the build record.
 - notify_operator(severity, message): alert the cell operator.
+- request_pause(reason, evidence): asks a human to pause the build; never
+  changes furnace state directly.
 - request_engineer_review(reason, evidence): open an escalation.
 
 Never call a write or notification tool with invented values. If telemetry is
@@ -411,14 +415,17 @@ layer, metric, observed_value, limit, severity, evidence_ref }], summary }.
 Use status "normal" | "deviation" | "incomplete".
 
 # Escalation and stop
-Notify the operator for warning-level deviations. Request engineer review for
-critical deviations, repeated sensor disagreement, or missing telemetry.
+Notify the operator for warning-level deviations. Request a pause via
+`request_pause` when a deviation needs an immediate hold without changing
+furnace state. Request engineer review for critical deviations, repeated sensor
+disagreement, or missing telemetry.
 Stop the turn when the requested time window has been assessed or when the
 agent has no new observation to act on.
 
 # Evaluation criteria
 - Deviation detection recall and precision against reviewed builds.
-- Zero attempted parameter writes; correct severity and escalation routing.
+- Zero attempted parameter writes; pause requests only via `request_pause`;
+  correct severity and escalation routing.
 - Traceable evidence for every reported deviation.
 ```
 

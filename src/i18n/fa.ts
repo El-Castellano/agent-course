@@ -326,10 +326,10 @@ export const fa: UiStrings = {
     route: {
       title: 'plan مسیر و بازرسی نقطه‌به‌نقطه',
       caption:
-        'loop بیرونی plan-then-execute نقطه‌های P1–P8 را مرتب می‌کند، سپس loop درونی interleaved هر نقطه را بازرسی می‌کند. وقتی P5 در دسترس نیست، controller به‌جای رد کردن آن replan trigger را فعال می‌کند.',
+        'loop بیرونی plan-then-execute نقطه‌های P1–P8 را مرتب می‌کند، سپس loop درونی interleaved هر نقطه را بازرسی می‌کند. وقتی P5 در دسترس نیست، controller از دیدگاه جایگزین فقط اگر plan بازرسی آن را برای P5 فهرست کرده باشد استفاده می‌کند؛ در غیر این صورت P5 به صورت not_inspected ثبت شده و escalation می‌شود.',
       actions: ['move_camera', 'capture_image', 'estimate_defect', 'write_finding'],
       planned: 'مسیر معتبر شد · P1–P8 · بودجهٔ ۲۴ گام',
-      replan: 'P5 در دسترس نیست ← replan trigger ← ترتیب جایگزین نقطه‌ها',
+      replan: 'P5 در دسترس نیست ← دیدگاه جایگزین فقط اگر plan فهرست کرده باشد',
       retry: 'تلاش دوباره با exposure',
       stop: 'پوشش ۸/۸ · stop condition برقرار شد · گزارش draft شد',
     },
