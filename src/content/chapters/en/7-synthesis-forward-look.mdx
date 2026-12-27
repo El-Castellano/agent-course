@@ -71,7 +71,7 @@ Trace a single run through the assembled system:
 
 1. A work order arrives. The runtime creates task state, loads the pinned goal and required points, and emits a trace with the configuration hash.
 2. The outer loop validates a route against reachability and step budget. Each point becomes a task with its own budget.
-3. For each point, the model moves the camera, captures an image, reads the compact observation, and decides whether to retry with adjusted exposure or record a result. A rejected move is returned as an error; retries are capped by the controller.
+3. For each point, the model moves the camera, captures an image, reads the compact observation, and decides whether to retry with adjusted exposure or record a result. A rejected move is returned as an error; retries are capped by the controller. If no approved viewpoint can see the point, the controller marks it `not_inspected` with a reason and escalates — it never retries the same rejected move, and never records an unreachable point as `no_defect`.
 4. After each point, the runtime writes coverage and any finding through tools. Image bytes never enter the context, only ids and compact scores.
 5. After the route completes, a deterministic validator checks coverage, schema, and evidence links. A bounded critique pass can revise the narrative; it cannot invent findings.
 6. If coverage is incomplete or a finding is uncertain above threshold, the agent escalates with a structured evidence package. A human reviews and decides.
@@ -147,6 +147,17 @@ Agent systems are changing quickly, and some of today's engineering compromises 
 Do not design around how smart the model is today. Design around **how you will detect and contain it being wrong**, and keep the parts that are cheap to verify independent of the model. Better models raise the ceiling; architecture determines the floor.
 
 </KeyIdea>
+
+## References
+
+Claims in this course that build on published work:
+
+- **Interleaved reasoning.** Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., & Cao, Y. "ReAct: Synergizing Reasoning and Acting in Language Models." arXiv:2210.03629, 2022 (ICLR 2023). https://arxiv.org/abs/2210.03629 — reason and act are interleaved so each decision uses fresh observations.
+- **Model Context Protocol.** Anthropic. "Model Context Protocol (MCP)." https://modelcontextprotocol.io/ — an open standard for exposing tools; exposure is not authorization.
+- **AI risk management.** NIST. "Artificial Intelligence Risk Management Framework (AI RMF 1.0)." NIST AI 100-1, 2023. https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf — govern, map, measure, manage for AI risks.
+- **Least privilege and access enforcement.** NIST. "Security and Privacy Controls for Information Systems and Organizations (SP 800-53 Rev. 5)." 2020. https://doi.org/10.6028/NIST.SP.800-53r5.
+
+The "rule of three" bound used in Chapter 6 (1 − 0.05^(1/n) ≈ 3/n when no failures are observed) is a standard binomial confidence calculation; no external source is cited for it beyond the formula itself.
 
 ## Capstone: a one-page architecture brief
 

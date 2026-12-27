@@ -26,7 +26,7 @@ import ContextStack3D from './ContextStack3D.astro';
 import HumanGate from './HumanGate.astro';
 import RouteInspection from './RouteInspection.astro';
 import LoopRace from './LoopRace.astro';
-import DronePath3D from './DronePath3D.astro';
+import GimbalPath3D from './GimbalPath3D.astro';
 import Workbench from './Workbench.astro';
 import CompactionDemo from './CompactionDemo.astro';
 import MemorySorter from './MemorySorter.astro';
@@ -48,10 +48,10 @@ import RegressionDiff from './RegressionDiff.astro';
 import MetricsDistribution from './MetricsDistribution.astro';
 import IncidentToRegression from './IncidentToRegression.astro';
 import FailureTaxonomyMap from './FailureTaxonomyMap.astro';
-import TrialCloud3D from './TrialCloud3D.astro';
 import EndToEndRun from './EndToEndRun.astro';
 import DigitalTwin3D from './DigitalTwin3D.astro';
 import InteropPorts from './InteropPorts.astro';
+import LabLink from './LabLink.astro';
 
 interface Props {
   chapter: ChapterEntry;
@@ -86,7 +86,7 @@ const components = {
   HumanGate,
   RouteInspection,
   LoopRace,
-  DronePath3D,
+  GimbalPath3D,
   Workbench,
   CompactionDemo,
   MemorySorter,
@@ -108,10 +108,10 @@ const components = {
   MetricsDistribution,
   IncidentToRegression,
   FailureTaxonomyMap,
-  TrialCloud3D,
   EndToEndRun,
   DigitalTwin3D,
   InteropPorts,
+  LabLink,
 };
 
 const index = chapters.findIndex((c) => c.data.slug === data.slug);

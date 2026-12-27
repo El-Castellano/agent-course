@@ -71,7 +71,7 @@ quiz:
 
 1. یک work order می‌رسد. runtime، task state را می‌سازد، goal سنجاق‌شده و نقاط موردنیاز را load می‌کند و یک trace با configuration hash منتشر می‌کند.
 2. loop بیرونی یک route را از نظر reachability و step budget اعتبارسنجی می‌کند. هر نقطه به یک task با budget خودش تبدیل می‌شود.
-3. برای هر نقطه، model دوربین را حرکت می‌دهد، تصویری ثبت می‌کند، observation فشرده را می‌خواند و تصمیم می‌گیرد که با exposure تنظیم‌شده retry کند یا نتیجه‌ای را ثبت کند. یک حرکت ردشده به‌صورت error بازگردانده می‌شود؛ retryها توسط controller محدود می‌شوند.
+3. برای هر نقطه، model دوربین را حرکت می‌دهد، تصویری ثبت می‌کند، observation فشرده را می‌خواند و تصمیم می‌گیرد که با exposure تنظیم‌شده retry کند یا نتیجه‌ای را ثبت کند. یک حرکت ردشده به‌صورت error بازگردانده می‌شود؛ retryها توسط controller محدود می‌شوند. اگر هیچ دیدگاه تاییدشده‌ای آن نقطه را نبیند، controller آن نقطه را با دلیل به صورت not_inspected ثبت کرده و به escalation می‌فرستد — هرگز همان حرکت ردشده را دوباره امتحان نمی‌کند و هرگز یک نقطه دست‌نیافتنی را no_defect ثبت نمی‌کند.
 4. پس از هر نقطه، runtime پوشش و هر finding را از طریق toolها می‌نویسد. byteهای تصویر هرگز به context وارد نمی‌شوند؛ فقط idها و scoreهای فشرده.
 5. پس از تکمیل route، یک validator قطعی coverage، schema و evidence linkها را بررسی می‌کند. یک pass critique کران‌دار می‌تواند روایت را اصلاح کند؛ اما نمی‌تواند findingی از خود بسازد.
 6. اگر coverage ناقص باشد یا findingی بیش از threshold نامطمئن باشد، agent با یک evidence package ساخت‌یافته escalation می‌دهد. یک انسان بازبینی و تصمیم‌گیری می‌کند.
@@ -147,6 +147,17 @@ agent systemها به‌سرعت در حال تغییرند و برخی از eng
 design را حول این که model امروز چقدر هوشمند است انجام ندهید. design را حول **اینکه چگونه اشتباه بودن آن را detect و contain خواهید کرد** انجام دهید و بخش‌هایی را که verification آن‌ها ارزان است مستقل از model نگه دارید. modelهای بهتر ceiling را بالا می‌برند؛ architecture floor را تعیین می‌کند.
 
 </KeyIdea>
+
+## مأخذها
+
+ادعاهایی که این دوره بر آن‌ها بنا شده است:
+
+- **پردازش همزمان استدلال و عمل.** Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., & Cao, Y. «ReAct: Synergizing Reasoning and Acting in Language Models.» arXiv:2210.03629 (۲۰۲۲، ICLR ۲۰۲۳) — https://arxiv.org/abs/2210.03629. استدلال و act Interleaved می‌شوند تا هر اقدام از observation تازه استفاده کند.
+- **Model Context Protocol.** Anthropic. «Model Context Protocol (MCP).» https://modelcontextprotocol.io/ — یک استاندارد باز برای نمایش toolها؛ نمایش ⇒ مجاز بودن نیست.
+- **مدیریت ریسک AI.** NIST. «Artificial Intelligence Risk Management Framework (AI RMF 1.0).» NIST AI 100-1، ۲۰۲۳ — https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf. map، measure، manage برای ریسک‌های AI.
+- **least privilege و اعمال دسترسی.** NIST. «Security and Privacy Controls for Information Systems and Organizations (SP 800-53 Rev. 5).» ۲۰۲۰ — https://doi.org/10.6028/NIST.SP.800-53r5.
+
+bound ۹۵٪ برای ۰ failure در n trial (۱ − ۰.۰۵^(۱/n) ≈ ۳/n، rule of three) یک حساب binomial است؛ جز این فرمول، هیچ ادعا خارجی انجام نمی‌شود.
 
 ## Capstone: یک architecture brief یک‌صفحه‌ای
 

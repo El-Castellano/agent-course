@@ -49,7 +49,7 @@ const ALLOWED_COMPONENTS = new Set([
   'HumanGate',
   'RouteInspection',
   'LoopRace',
-  'DronePath3D',
+  'GimbalPath3D',
   'Workbench',
   'CompactionDemo',
   'MemorySorter',
@@ -71,10 +71,10 @@ const ALLOWED_COMPONENTS = new Set([
   'MetricsDistribution',
   'IncidentToRegression',
   'FailureTaxonomyMap',
-  'TrialCloud3D',
   'EndToEndRun',
   'DigitalTwin3D',
   'InteropPorts',
+  'LabLink',
 ]);
 
 const errors = [];
